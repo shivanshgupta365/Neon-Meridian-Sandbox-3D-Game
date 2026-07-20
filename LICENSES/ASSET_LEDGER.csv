@@ -1,7 +1,7 @@
 asset_id,source,author,license,download_date,checksum,modifications,usage
 neon_meridian_procedural,res://src/world/benchmark_district.gd,Neon Meridian project,Original,2026-07-20,n/a,Authored procedural geometry,Benchmark district
 rook_procedural,res://src/player/rook_controller.gd,Neon Meridian project,Original,2026-07-20,n/a,Authored procedural character,Player benchmark model
-neon_sedan,res://assets/models/neon_sedan.glb,Neon Meridian project,Original,2026-07-20,610f5f5efbc1ea78aecba9759c68abfa8b2e3ae364a41e9bd89ac20a9ea3439b,Blender-authored PBR model with editable source,Driveable benchmark vehicle
+neon_sedan,res://assets/models/neon_sedan.glb,Neon Meridian project,Original,2026-07-20,294e5d3b7b6674062cbe755d6f847e5ef22b09414c5c117e6f90731ce1e9e52d,Blender-authored PBR model corrected to canonical Godot -Z forward with editable source,Driveable benchmark vehicle
 meridian_sidearm,res://assets/models/meridian_sidearm.glb,Neon Meridian project,Original,2026-07-20,8df0511b24e51097c33186cc6766683d8dd1deaa4900bfa35d9faa74011f952f,Blender-authored PBR model with editable source,Player benchmark sidearm
 godot_engine,https://godotengine.org/,Godot Engine contributors,MIT,2026-07-20,n/a,Unmodified engine runtime,Game engine
 polyhaven_asphalt_02,https://polyhaven.com/a/asphalt_02,Poly Haven,CC0,2026-07-20,fa19772d4817754c3efab708c651f5a8,1K JPG diffuse normal and ARM maps,Neon Strand roads

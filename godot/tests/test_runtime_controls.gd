@@ -23,7 +23,9 @@ func _run() -> void:
 	await _test_player_forward_at_yaw(0.0, Vector3.FORWARD)
 	await _test_player_forward_at_yaw(PI * 0.5, Vector3.LEFT)
 	await _test_player_strafe_left()
+	_test_vehicle_visual_front()
 	await _test_vehicle_forward_and_reverse()
+	await _test_vehicle_vertical_stability()
 
 	if failures == 0:
 		print("PASS: runtime player and vehicle controls")
@@ -88,6 +90,42 @@ func _test_vehicle_forward_and_reverse() -> void:
 	var reverse_displacement := vehicle.global_position - start
 	_assert_true(reverse_displacement.dot(forward) < -0.5, "S reverses away from visible front displacement=%s" % reverse_displacement)
 	_assert_true(vehicle.forward_speed() < 0.0, "S creates negative forward speed")
+
+
+func _test_vehicle_visual_front() -> void:
+	var headlights := vehicle.find_children("Headlight*", "Node3D", true, false)
+	var taillights := vehicle.find_children("TailLight*", "Node3D", true, false)
+	_assert_true(headlights.size() >= 2 and taillights.size() >= 2, "authored vehicle exposes front and rear light markers")
+	if headlights.is_empty() or taillights.is_empty():
+		return
+	var headlight_center := Vector3.ZERO
+	var taillight_center := Vector3.ZERO
+	for light in headlights:
+		headlight_center += vehicle.to_local((light as Node3D).global_position)
+	for light in taillights:
+		taillight_center += vehicle.to_local((light as Node3D).global_position)
+	headlight_center /= float(headlights.size())
+	taillight_center /= float(taillights.size())
+	var visual_front := (headlight_center - taillight_center).normalized()
+	_assert_true(visual_front.dot(Vector3.FORWARD) > 0.98, "headlights face canonical -Z visual_front=%s" % visual_front)
+
+
+func _test_vehicle_vertical_stability() -> void:
+	vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(-48, 1.15, 72))
+	vehicle.linear_velocity = Vector3.ZERO
+	vehicle.angular_velocity = Vector3.ZERO
+	await _settle(120)
+	var minimum_y := INF
+	var maximum_y := -INF
+	Input.action_press("vehicle_forward")
+	for _frame in range(240):
+		await physics_frame
+		if _frame >= 90:
+			minimum_y = minf(minimum_y, vehicle.global_position.y)
+			maximum_y = maxf(maximum_y, vehicle.global_position.y)
+	Input.action_release("vehicle_forward")
+	_assert_true(maximum_y - minimum_y < 0.14, "straight-road suspension remains stable vertical_range=%.3f" % (maximum_y - minimum_y))
+	_assert_true(absf(vehicle.rotation.x) < 0.08 and absf(vehicle.rotation.z) < 0.08, "straight-road chassis stays level rotation=%s" % vehicle.rotation)
 
 
 func _settle(frames: int) -> void:

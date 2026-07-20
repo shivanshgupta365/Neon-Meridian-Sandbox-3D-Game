@@ -1,12 +1,27 @@
 class_name DayNightSystem
 extends Node
 
+enum TimeMode {
+	AUTO,
+	DAY,
+	SUNSET,
+	NIGHT,
+}
+
+const MINUTES_PER_DAY := 1440.0
+const DAY_PRESET_MINUTES := 12.0 * 60.0
+const SUNSET_PRESET_MINUTES := 18.0 * 60.0 + 30.0
+const NIGHT_PRESET_MINUTES := 23.0 * 60.0
+const TIME_MODE_COUNT := 4
+
 @export var minutes_per_real_second := 0.35
 var minutes := 16.0 * 60.0 + 35.0
+var time_mode: TimeMode = TimeMode.AUTO
 var environment: Environment
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var sky_material: ProceduralSkyMaterial
+var _automatic_minutes := 16.0 * 60.0 + 35.0
 
 
 func setup(world_root: Node3D) -> void:
@@ -73,8 +88,35 @@ func setup(world_root: Node3D) -> void:
 
 
 func _process(delta: float) -> void:
-	minutes = fmod(minutes + minutes_per_real_second * delta, 1440.0)
+	if time_mode == TimeMode.AUTO:
+		minutes = fposmod(minutes + minutes_per_real_second * delta, MINUTES_PER_DAY)
+		_automatic_minutes = minutes
+	else:
+		minutes = _preset_minutes(time_mode)
 	_apply_environment()
+
+
+func cycle_time_mode() -> void:
+	set_time_mode((time_mode + 1) % TIME_MODE_COUNT)
+
+
+func set_time_mode(mode: TimeMode) -> void:
+	if time_mode == TimeMode.AUTO:
+		_automatic_minutes = fposmod(minutes, MINUTES_PER_DAY)
+	time_mode = mode
+	minutes = _automatic_minutes if time_mode == TimeMode.AUTO else _preset_minutes(time_mode)
+	_apply_environment()
+
+
+func mode_name() -> String:
+	match time_mode:
+		TimeMode.DAY:
+			return "DAY"
+		TimeMode.SUNSET:
+			return "SUNSET"
+		TimeMode.NIGHT:
+			return "NIGHT"
+	return "AUTO"
 
 
 func formatted_time() -> String:
@@ -92,6 +134,17 @@ func phase_name() -> String:
 	if hour < 7.0:
 		return "SUNRISE"
 	return "DAY"
+
+
+func _preset_minutes(mode: TimeMode) -> float:
+	match mode:
+		TimeMode.DAY:
+			return DAY_PRESET_MINUTES
+		TimeMode.SUNSET:
+			return SUNSET_PRESET_MINUTES
+		TimeMode.NIGHT:
+			return NIGHT_PRESET_MINUTES
+	return _automatic_minutes
 
 
 func _apply_environment() -> void:

@@ -9,8 +9,11 @@ extends RigidBody3D
 @export var steering_response := 3.2
 @export var lateral_grip := 8.5
 @export var suspension_rest := 0.62
-@export var suspension_strength := 105.0
-@export var suspension_damping := 13.0
+@export var suspension_strength := 82.0
+@export var suspension_damping := 18.0
+@export var suspension_force_limit := 32.0
+@export var upright_strength := 4.8
+@export var upright_damping := 2.6
 
 var player_controlled := false
 var traffic_controlled := false
@@ -137,6 +140,7 @@ func exit_position() -> Vector3:
 
 func _apply_suspension(state: PhysicsDirectBodyState3D) -> int:
 	var grounded := 0
+	var suspension_up := state.transform.basis.y.normalized()
 	for ray in _rays:
 		ray.force_raycast_update()
 		if not ray.is_colliding():
@@ -145,8 +149,17 @@ func _apply_suspension(state: PhysicsDirectBodyState3D) -> int:
 		var hit_distance := ray.global_position.distance_to(ray.get_collision_point())
 		var compression: float = clampf(suspension_rest - hit_distance, 0.0, suspension_rest)
 		var point_velocity: Vector3 = state.get_velocity_at_local_position(ray.position)
-		var spring_force: float = compression * suspension_strength - point_velocity.y * suspension_damping
-		apply_force(Vector3.UP * spring_force * mass * 0.25, ray.position)
+		var suspension_velocity := point_velocity.dot(suspension_up)
+		var spring_force: float = compression * suspension_strength - suspension_velocity * suspension_damping
+		spring_force = clampf(spring_force, 0.0, suspension_force_limit)
+		var world_offset := ray.global_position - state.transform.origin
+		state.apply_force(suspension_up * spring_force * mass * 0.25, world_offset)
+	if grounded >= 2:
+		# Ray suspension needs a small critically damped upright correction; without
+		# it, paired wheel contacts amplify pitch oscillation on a perfectly flat road.
+		var tilt_axis := state.transform.basis.y.cross(Vector3.UP)
+		var correction := tilt_axis * upright_strength - Vector3(state.angular_velocity.x, 0.0, state.angular_velocity.z) * upright_damping
+		state.apply_torque(correction * mass)
 	return grounded
 
 

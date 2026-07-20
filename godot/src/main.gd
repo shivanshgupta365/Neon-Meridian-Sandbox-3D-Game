@@ -83,6 +83,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("cycle_time_mode"):
+		day_night.cycle_time_mode()
 	if event.is_action_pressed("enter_exit_vehicle"):
 		if current_vehicle and current_vehicle.player_controlled:
 			_exit_vehicle()
@@ -150,6 +152,7 @@ func _configure_input_map() -> void:
 	_add_key_action("reload", KEY_R)
 	_add_key_action("melee", KEY_Q)
 	_add_key_action("map_toggle", KEY_M)
+	_add_key_action("cycle_time_mode", KEY_T)
 	_add_key_action("quick_save", KEY_F5)
 	_add_key_action("quick_load", KEY_F9)
 	_add_key_action("pause_cursor", KEY_ESCAPE)

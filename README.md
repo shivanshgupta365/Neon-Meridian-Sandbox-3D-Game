@@ -10,7 +10,8 @@ slice delivery gates, not the complete 3 km city or 24-mission campaign.
   layered Art Deco facades, reflective glazing, detailed urban props, shader
   water, shoreline treatment, reflection probes, and distant skyline LODs.
 - Forward+ presentation pass with four-split soft shadows, SSAO, SSIL, filmic
-  tonemapping, restrained glow, atmospheric depth, and a paced day/night cycle.
+  tonemapping, restrained glow, atmospheric depth, and automatic or forced
+  day, sunset, and night lighting modes.
 - Custom Rook benchmark character with camera-relative movement.
 - Spring-arm third-person camera with independent orbit and zoom.
 - Custom four-probe `RigidBody3D` arcade vehicle controller.
@@ -38,6 +39,7 @@ slice delivery gates, not the complete 3 km city or 24-mission campaign.
 | Aim / fire | Hold right mouse / left mouse |
 | Reload / melee | `R` / `Q` |
 | Interact / full map | `F` / `M` |
+| Cycle time mode (`AUTO` / `DAY` / `SUNSET` / `NIGHT`) | `T` |
 | Quick save / quick load | `F5` / `F9` |
 | Orbit camera | Mouse movement |
 | Zoom camera | Mouse wheel |
@@ -61,9 +63,10 @@ Requires Godot 4.7.1 on `PATH`:
 ```
 
 The suite checks parser/import health, camera-relative movement at multiple
-headings, vehicle throttle/reverse/steering direction, non-circular traffic trip
-behavior, pedestrian population, enterable interior structure, combat damage,
-and firearm occlusion.
+headings, visible vehicle-front alignment, throttle/reverse/steering direction,
+flat-road suspension stability, non-circular traffic trips, pedestrian facing,
+map clipping, forced time modes, population, enterable interiors, combat, and
+firearm occlusion.
 
 ## Export
 

@@ -79,21 +79,23 @@ def build():
     bpy.context.collection.objects.link(root)
 
     cube("LowerBody", (0, 0, 0.42), (1.88, 4.45, 0.58), body, 0.14, root)
-    cube("Hood", (0, -1.34, 0.78), (1.74, 1.36, 0.22), body, 0.1, root)
-    cube("Cabin", (0, 0.26, 1.02), (1.55, 1.92, 0.72), glass, 0.16, root)
-    cube("Roof", (0, 0.28, 1.42), (1.48, 1.5, 0.1), body, 0.04, root)
-    cube("FrontBumper", (0, -2.27, 0.35), (1.9, 0.15, 0.18), chrome, 0.03, root)
-    cube("RearBumper", (0, 2.27, 0.35), (1.9, 0.15, 0.18), chrome, 0.03, root)
-    cube("Grille", (0, -2.24, 0.6), (0.84, 0.05, 0.19), secondary, 0.02, root)
+    # Blender +Y exports to Godot -Z. Keep the authored front on +Y so the
+    # visible headlights and the controller's canonical forward always agree.
+    cube("Hood", (0, 1.34, 0.78), (1.74, 1.36, 0.22), body, 0.1, root)
+    cube("Cabin", (0, -0.26, 1.02), (1.55, 1.92, 0.72), glass, 0.16, root)
+    cube("Roof", (0, -0.28, 1.42), (1.48, 1.5, 0.1), body, 0.04, root)
+    cube("FrontBumper", (0, 2.27, 0.35), (1.9, 0.15, 0.18), chrome, 0.03, root)
+    cube("RearBumper", (0, -2.27, 0.35), (1.9, 0.15, 0.18), chrome, 0.03, root)
+    cube("Grille", (0, 2.24, 0.6), (0.84, 0.05, 0.19), secondary, 0.02, root)
 
     for x in (-0.62, 0.62):
-        cube("Headlight", (x, -2.24, 0.74), (0.4, 0.06, 0.2), headlight, 0.025, root)
-        cube("TailLight", (x, 2.24, 0.7), (0.38, 0.06, 0.17), tail, 0.025, root)
+        cube("Headlight", (x, 2.24, 0.74), (0.4, 0.06, 0.2), headlight, 0.025, root)
+        cube("TailLight", (x, -2.24, 0.7), (0.38, 0.06, 0.17), tail, 0.025, root)
 
-    wheel("WheelFL", (-0.94, -1.43, 0.34), rubber, chrome, root)
-    wheel("WheelFR", (0.94, -1.43, 0.34), rubber, chrome, root)
-    wheel("WheelRL", (-0.94, 1.43, 0.34), rubber, chrome, root)
-    wheel("WheelRR", (0.94, 1.43, 0.34), rubber, chrome, root)
+    wheel("WheelFL", (-0.94, 1.43, 0.34), rubber, chrome, root)
+    wheel("WheelFR", (0.94, 1.43, 0.34), rubber, chrome, root)
+    wheel("WheelRL", (-0.94, -1.43, 0.34), rubber, chrome, root)
+    wheel("WheelRR", (0.94, -1.43, 0.34), rubber, chrome, root)
 
     root["canonical_forward"] = "-Z"
     root["world_units"] = "meters"

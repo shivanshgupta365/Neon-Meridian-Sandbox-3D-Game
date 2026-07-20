@@ -32,6 +32,7 @@ func configure(profile_index: int, hostile_value: bool, player_value: RookContro
 	waypoints = route
 	if not waypoints.is_empty():
 		position = waypoints[0]
+		_face_direction(_initial_route_direction())
 	_spawn_position = position
 	set_meta("profile_index", profile_index)
 
@@ -72,6 +73,7 @@ func _physics_process(delta: float) -> void:
 				velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
 				_attack_player()
 				move_and_slide()
+				_face_direction(velocity)
 				_update_animation(delta, 0.0)
 				return
 	elif panic_time > 0.0:
@@ -86,9 +88,8 @@ func _physics_process(delta: float) -> void:
 	var desired := direction.normalized() * speed if direction.length_squared() > 0.01 else Vector3.ZERO
 	velocity.x = move_toward(velocity.x, desired.x, 9.0 * delta)
 	velocity.z = move_toward(velocity.z, desired.z, 9.0 * delta)
-	if desired.length_squared() > 0.01:
-		rotation.y = lerp_angle(rotation.y, AxisConventions.yaw_for_forward(desired), 1.0 - exp(-9.0 * delta))
 	move_and_slide()
+	_face_direction(velocity)
 	_update_animation(delta, Vector2(velocity.x, velocity.z).length())
 
 
@@ -129,6 +130,23 @@ func _route_target() -> Vector3:
 	if waypoints.is_empty():
 		return global_position
 	return waypoints[waypoint_index]
+
+
+func _initial_route_direction() -> Vector3:
+	if waypoints.size() < 2:
+		return Vector3.ZERO
+	for index in range(1, waypoints.size()):
+		var direction := waypoints[index] - waypoints[0]
+		direction.y = 0.0
+		if direction.length_squared() > 0.0001:
+			return direction
+	return Vector3.ZERO
+
+
+func _face_direction(direction: Vector3) -> void:
+	var planar_direction := Vector3(direction.x, 0.0, direction.z)
+	if planar_direction.length_squared() > 0.0001:
+		rotation.y = AxisConventions.yaw_for_forward(planar_direction)
 
 
 func _attack_player() -> void:

@@ -1,7 +1,7 @@
 # Neon Meridian Art Source
 
-All signature art is authored at one Blender unit per meter. Characters and
-vehicles face Blender `-Y`, which exports through glTF as Godot local `-Z`.
+All signature art is authored at one Blender unit per meter. Vehicles face
+Blender `+Y`, which exports through glTF as Godot local `-Z`.
 
 Generate the benchmark sedan:
 
