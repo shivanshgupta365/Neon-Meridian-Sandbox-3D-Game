@@ -9,4 +9,10 @@ Generate the benchmark sedan:
 blender --background --python art-source/scripts/create_neon_sedan.py
 ```
 
-The script saves the editable `.blend` source and exports the runtime GLB.
+Generate the original benchmark sidearm:
+
+```sh
+blender --background --python art-source/scripts/create_meridian_sidearm.py
+```
+
+Each script saves the editable `.blend` source and exports a runtime GLB.

@@ -9,6 +9,7 @@ extends Node3D
 var target: Node3D
 var target_height := 1.45
 var driving_mode := false
+var aiming_mode := false
 var yaw := 0.0
 var pitch := -0.28
 var _distance := 7.8
@@ -57,12 +58,14 @@ func _physics_process(delta: float) -> void:
 	global_position = global_position.lerp(anchor, response)
 	rotation.y = yaw
 	_pivot.rotation.x = pitch
-	var target_distance := driving_distance if driving_mode else on_foot_distance
+	var target_distance := 5.6 if aiming_mode else (driving_distance if driving_mode else on_foot_distance)
 	if abs(_distance - target_distance) > 2.5:
 		target_distance = _distance
 	_distance = lerp(_distance, target_distance, 1.0 - exp(-4.0 * delta))
 	_spring.spring_length = _distance
-	camera.fov = lerp(camera.fov, 74.0 if driving_mode else 68.0, 1.0 - exp(-5.0 * delta))
+	var target_fov := 58.0 if aiming_mode else (74.0 if driving_mode else 68.0)
+	camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-5.0 * delta))
+	camera.position.x = lerp(camera.position.x, 0.72 if aiming_mode else 0.0, 1.0 - exp(-8.0 * delta))
 
 
 func set_target(new_target: Node3D, height: float, is_driving: bool) -> void:
@@ -72,6 +75,10 @@ func set_target(new_target: Node3D, height: float, is_driving: bool) -> void:
 	_distance = driving_distance if is_driving else on_foot_distance
 	if is_instance_valid(target):
 		global_position = target.global_position + Vector3.UP * height
+
+
+func set_aiming(active: bool) -> void:
+	aiming_mode = active and not driving_mode
 
 
 func get_movement_basis() -> Basis:

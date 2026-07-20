@@ -13,13 +13,15 @@ class TrafficTrip extends RefCounted:
 var graph := LaneGraph.new()
 var trips: Array[TrafficTrip] = []
 var player: RookController
+var pedestrians: PedestrianSystem
 var world_root: Node3D
 var _rng := RandomNumberGenerator.new()
 
 
-func setup(root_value: Node3D, player_value: RookController) -> void:
+func setup(root_value: Node3D, player_value: RookController, pedestrian_value: PedestrianSystem = null) -> void:
 	world_root = root_value
 	player = player_value
+	pedestrians = pedestrian_value
 	_rng.seed = 19870921
 	_build_benchmark_graph()
 	_spawn_initial_traffic()
@@ -104,6 +106,12 @@ func _obstacle_distance(trip: TrafficTrip) -> float:
 		var player_distance := to_player.length()
 		if player_distance < 10.0 and player_distance > 0.01 and to_player.normalized().dot(forward) > 0.72:
 			nearest = player_distance
+	if is_instance_valid(pedestrians):
+		for pedestrian in pedestrians.get_active_agents():
+			var to_pedestrian := pedestrian.global_position - car.global_position
+			var pedestrian_distance := to_pedestrian.length()
+			if pedestrian_distance < 9.0 and pedestrian_distance > 0.01 and to_pedestrian.normalized().dot(forward) > 0.72:
+				nearest = minf(nearest, pedestrian_distance)
 	for other_trip in trips:
 		if other_trip == trip or not is_instance_valid(other_trip.car):
 			continue

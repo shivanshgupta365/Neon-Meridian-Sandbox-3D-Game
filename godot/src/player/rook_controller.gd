@@ -9,12 +9,16 @@ extends CharacterBody3D
 
 var camera_rig: ThirdPersonCamera
 var control_enabled := true
+var max_health := 100.0
+var health := 100.0
+var aiming := false
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _visual: Node3D
 var _left_arm: Node3D
 var _right_arm: Node3D
 var _left_leg: Node3D
 var _right_leg: Node3D
+var _weapon_mount: Node3D
 var _stride_time := 0.0
 
 
@@ -50,7 +54,10 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("jump_handbrake"):
 		velocity.y = jump_velocity
 
-	if desired_direction.length_squared() > 0.01:
+	if aiming and camera_rig:
+		var aim_forward := AxisConventions.planar_forward(camera_rig.get_movement_basis())
+		rotation.y = lerp_angle(rotation.y, AxisConventions.yaw_for_forward(aim_forward), 1.0 - exp(-18.0 * delta))
+	elif desired_direction.length_squared() > 0.01:
 		var target_yaw := AxisConventions.yaw_for_forward(desired_direction)
 		rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-14.0 * delta))
 
@@ -64,6 +71,25 @@ func set_control_active(active: bool) -> void:
 	set_physics_process(active)
 	if not active:
 		velocity = Vector3.ZERO
+		set_aiming(false)
+
+
+func set_aiming(active: bool) -> void:
+	aiming = active and control_enabled
+	if _weapon_mount:
+		_weapon_mount.visible = control_enabled
+
+
+func apply_damage(amount: float, _hit_direction := Vector3.ZERO) -> void:
+	health = clampf(health - amount, 0.0, max_health)
+	if health <= 0.0:
+		health = max_health
+		global_position = Vector3(-43.0, 0.25, 24.0)
+		velocity = Vector3.ZERO
+
+
+func get_weapon_mount() -> Node3D:
+	return _weapon_mount
 
 
 func camera_anchor_position() -> Vector3:
@@ -104,6 +130,10 @@ func _build_original_visual() -> void:
 	_right_arm = _make_limb_pivot(_visual, "RightArm", Vector3(0.36, 1.43, 0), skin, jacket, false)
 	_left_leg = _make_limb_pivot(_visual, "LeftLeg", Vector3(-0.16, 0.88, 0), pants, shoe, true)
 	_right_leg = _make_limb_pivot(_visual, "RightLeg", Vector3(0.16, 0.88, 0), pants, shoe, true)
+	_weapon_mount = Node3D.new()
+	_weapon_mount.name = "RightHandWeaponMount"
+	_weapon_mount.position = Vector3(0, -0.67, -0.04)
+	_right_arm.add_child(_weapon_mount)
 
 
 func _make_limb_pivot(parent: Node3D, limb_name: String, position_value: Vector3, primary: Material, end_material: Material, leg: bool) -> Node3D:
@@ -127,8 +157,10 @@ func _update_animation(delta: float, movement_amount: float) -> void:
 		_stride_time += delta * (7.5 + planar_speed * 0.35)
 	var amplitude: float = minf(planar_speed / run_speed, 1.0) * 0.72
 	var stride: float = sin(_stride_time) * amplitude
-	_left_arm.rotation.x = lerp(_left_arm.rotation.x, -stride, 1.0 - exp(-12.0 * delta))
-	_right_arm.rotation.x = lerp(_right_arm.rotation.x, stride, 1.0 - exp(-12.0 * delta))
+	var left_arm_target := 1.0 if aiming else -stride
+	var right_arm_target := 1.32 if aiming else stride
+	_left_arm.rotation.x = lerp(_left_arm.rotation.x, left_arm_target, 1.0 - exp(-16.0 * delta))
+	_right_arm.rotation.x = lerp(_right_arm.rotation.x, right_arm_target, 1.0 - exp(-16.0 * delta))
 	_left_leg.rotation.x = lerp(_left_leg.rotation.x, stride, 1.0 - exp(-12.0 * delta))
 	_right_leg.rotation.x = lerp(_right_leg.rotation.x, -stride, 1.0 - exp(-12.0 * delta))
 	_visual.position.y = abs(sin(_stride_time * 2.0)) * 0.025 * amplitude

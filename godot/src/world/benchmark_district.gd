@@ -42,10 +42,14 @@ func _build_ground_and_roads() -> void:
 	_add_mesh_box("MeridianAvenue", Vector3(18, 0.015, 0), Vector3(18, 0.08, 220), _materials.asphalt, self)
 	_add_mesh_box("CrossStreet", Vector3(18, 0.025, 8), Vector3(150, 0.09, 18), _materials.asphalt, self)
 
+	# Collision-backed curbs are segmented at intersections so traffic cannot
+	# climb sidewalks and pedestrians stand on the visible surface.
 	for x in [-58.5, -37.5, 7.5, 28.5]:
-		_add_mesh_box("Sidewalk", Vector3(x, 0.13, 0), Vector3(3, 0.24, 220), _materials.sidewalk, self)
+		_add_static_box("Sidewalk", Vector3(x, 0.13, -55.5), Vector3(3, 0.24, 89), _materials.sidewalk, self, true)
+		_add_static_box("Sidewalk", Vector3(x, 0.13, 63.5), Vector3(3, 0.24, 93), _materials.sidewalk, self, true)
 	for z in [-2.5, 18.5]:
-		_add_mesh_box("Sidewalk", Vector3(18, 0.14, z), Vector3(150, 0.25, 3), _materials.sidewalk, self)
+		for segment in [Vector2(-66.5, 19.0), Vector2(-15.0, 48.0), Vector2(61.5, 69.0)]:
+			_add_static_box("Sidewalk", Vector3(segment.x, 0.13, z), Vector3(segment.y, 0.24, 3), _materials.sidewalk, self, true)
 
 	for z in range(-100, 105, 8):
 		if abs(z - 8) > 13:
@@ -88,9 +92,21 @@ func _build_night_club(origin: Vector3) -> void:
 	root.name = "MirageClub"
 	root.position = origin
 	add_child(root)
-	_add_static_box("Club", Vector3(0, 5.5, 0), Vector3(34, 11, 31), _materials.navy, root, true)
+	# The club is a real walk-in shell rather than a solid decorative block.
+	_add_static_box("InteriorFloor", Vector3(0, -0.24, 0), Vector3(34, 0.1, 31), _materials.dark, root, true)
+	_add_static_box("ClubRoof", Vector3(0, 10.8, 0), Vector3(34, 0.4, 31), _materials.navy, root, true)
+	_add_static_box("ClubBackWall", Vector3(0, 5.5, 15.25), Vector3(34, 11, 0.5), _materials.navy, root, true)
+	_add_static_box("ClubLeftWall", Vector3(-16.75, 5.5, 0), Vector3(0.5, 11, 31), _materials.navy, root, true)
+	_add_static_box("ClubRightWall", Vector3(16.75, 5.5, 0), Vector3(0.5, 11, 31), _materials.navy, root, true)
+	_add_static_box("ClubFrontLeft", Vector3(-10.5, 5.5, -15.25), Vector3(13, 11, 0.5), _materials.navy, root, true)
+	_add_static_box("ClubFrontRight", Vector3(10.5, 5.5, -15.25), Vector3(13, 11, 0.5), _materials.navy, root, true)
 	_add_mesh_box("ClubTrim", Vector3(0, 8.5, -15.7), Vector3(28, 0.6, 0.45), _materials.window_pink, root)
-	_add_mesh_box("Entry", Vector3(0, 2.2, -16.2), Vector3(10, 4.4, 1.0), _materials.dark, root)
+	_add_mesh_box("EntryAwning", Vector3(0, 4.2, -16.2), Vector3(9, 0.35, 2.8), _materials.window_pink, root)
+	_add_mesh_box("DanceFloor", Vector3(0, 0.14, 4), Vector3(15, 0.12, 12), _materials.window_blue, root)
+	_add_static_box("Bar", Vector3(11.8, 1.1, 5), Vector3(3.5, 2.2, 13), _materials.coral, root, true)
+	for index in range(6):
+		var color: Material = _materials.window_pink if index % 2 == 0 else _materials.window_blue
+		_add_mesh_box("CeilingNeon", Vector3(-10 + index * 4, 9.9, 3), Vector3(0.18, 0.18, 18), color, root)
 	for x in [-12, -8, 8, 12]:
 		_add_mesh_box("Window", Vector3(x, 5.5, -15.6), Vector3(2.3, 3.2, 0.14), _materials.window_blue, root)
 	_add_neon_sign(root, Vector3(0, 8.6, -16.0), "MIRAGE")

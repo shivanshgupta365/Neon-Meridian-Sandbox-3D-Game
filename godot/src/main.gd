@@ -7,6 +7,8 @@ var camera_rig: ThirdPersonCamera
 var day_night: DayNightSystem
 var hud: GameHUD
 var traffic: TrafficSystem
+var pedestrians: PedestrianSystem
+var combat: CombatSystem
 var current_vehicle: ArcadeVehicle
 
 
@@ -23,6 +25,10 @@ func _ready() -> void:
 	player.position = Vector3(-43.0, 0.25, 24.0)
 	add_child(player)
 
+	pedestrians = PedestrianSystem.new()
+	add_child(pedestrians)
+	pedestrians.setup(self, player)
+
 	vehicle = ArcadeVehicle.new()
 	vehicle.position = Vector3(-48.0, 1.2, 10.0)
 	vehicle.rotation.y = 0.0
@@ -30,16 +36,21 @@ func _ready() -> void:
 
 	traffic = TrafficSystem.new()
 	add_child(traffic)
-	traffic.setup(self, player)
+	traffic.setup(self, player, pedestrians)
 
 	camera_rig = ThirdPersonCamera.new()
 	add_child(camera_rig)
 	player.camera_rig = camera_rig
 	camera_rig.set_target(player, 1.48, false)
 
+	combat = CombatSystem.new()
+	add_child(combat)
+	combat.setup(player, camera_rig, pedestrians)
+
 	hud = GameHUD.new()
 	add_child(hud)
-	hud.setup(player, vehicle, day_night, camera_rig)
+	hud.setup(player, vehicle, day_night, camera_rig, combat, pedestrians)
+	combat.hud = hud
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -56,6 +67,7 @@ func _enter_vehicle(target_vehicle: ArcadeVehicle) -> void:
 	current_vehicle = target_vehicle
 	traffic.release_vehicle(target_vehicle)
 	player.set_control_active(false)
+	combat.set_enabled(false)
 	target_vehicle.set_player_controlled(true)
 	camera_rig.set_target(target_vehicle, 1.15, true)
 	hud.vehicle = target_vehicle
@@ -66,6 +78,7 @@ func _exit_vehicle() -> void:
 	player.global_position = current_vehicle.exit_position()
 	player.rotation.y = current_vehicle.rotation.y
 	player.set_control_active(true)
+	combat.set_enabled(true)
 	camera_rig.set_target(player, 1.48, false)
 	current_vehicle = null
 	hud.vehicle = vehicle
@@ -100,7 +113,11 @@ func _configure_input_map() -> void:
 	_add_key_action("sprint", KEY_SHIFT)
 	_add_key_action("jump_handbrake", KEY_SPACE)
 	_add_key_action("enter_exit_vehicle", KEY_E)
+	_add_key_action("reload", KEY_R)
+	_add_key_action("melee", KEY_Q)
 	_add_key_action("pause_cursor", KEY_ESCAPE)
+	_add_mouse_action("aim", MOUSE_BUTTON_RIGHT)
+	_add_mouse_action("fire", MOUSE_BUTTON_LEFT)
 
 
 func _add_key_action(action: StringName, keycode: Key) -> void:
@@ -112,3 +129,14 @@ func _add_key_action(action: StringName, keycode: Key) -> void:
 	var key := InputEventKey.new()
 	key.physical_keycode = keycode
 	InputMap.action_add_event(action, key)
+
+
+func _add_mouse_action(action: StringName, button_index: MouseButton) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	for existing in InputMap.action_get_events(action):
+		if existing is InputEventMouseButton and existing.button_index == button_index:
+			return
+	var button := InputEventMouseButton.new()
+	button.button_index = button_index
+	InputMap.action_add_event(action, button)

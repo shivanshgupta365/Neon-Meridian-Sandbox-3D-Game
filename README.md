@@ -13,6 +13,10 @@ complete campaign.
 - Custom four-probe `RigidBody3D` arcade vehicle controller.
 - Blender-authored hero sedan with visible wheels and lights.
 - Directed lane-graph traffic with shortest-path trips and vehicle takeover.
+- Ten sidewalk agents with civilian panic and hostile pursuit behavior.
+- Original Blender-authored sidearm, over-shoulder aiming, occluded hitscan,
+  reloads, melee, hit reactions, and health/ammo HUD.
+- A physically enterable Mirage Club benchmark interior.
 - Native macOS universal and Windows x86_64 export presets.
 
 ## Controls
@@ -23,6 +27,8 @@ complete campaign.
 | Sprint | `Shift` |
 | Jump / handbrake | `Space` |
 | Enter or exit nearest vehicle | `E` |
+| Aim / fire | Hold right mouse / left mouse |
+| Reload / melee | `R` / `Q` |
 | Orbit camera | Mouse movement |
 | Zoom camera | Mouse wheel |
 | Release mouse | `Esc` |
@@ -45,8 +51,9 @@ Requires Godot 4.7.1 on `PATH`:
 ```
 
 The suite checks parser/import health, camera-relative movement at multiple
-headings, vehicle throttle/reverse/steering direction, and non-circular traffic
-trip behavior.
+headings, vehicle throttle/reverse/steering direction, non-circular traffic trip
+behavior, pedestrian population, enterable interior structure, combat damage,
+and firearm occlusion.
 
 ## Export
 
@@ -63,10 +70,12 @@ configured.
 ## Art Pipeline
 
 Blender source files live in `art-source/`; runtime models live in
-`godot/assets/models/`. Regenerate the first original vehicle with:
+`godot/assets/models/`. Regenerate the original benchmark vehicle and sidearm
+with:
 
 ```sh
 blender --background --python art-source/scripts/create_neon_sedan.py
+blender --background --python art-source/scripts/create_meridian_sidearm.py
 ```
 
 Commercial use requires preserving license notices and keeping

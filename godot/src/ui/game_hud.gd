@@ -5,18 +5,25 @@ var player: RookController
 var vehicle: ArcadeVehicle
 var day_night: DayNightSystem
 var camera_rig: ThirdPersonCamera
+var combat: CombatSystem
+var pedestrians: PedestrianSystem
 var mode_label: Label
 var speed_label: Label
 var clock_label: Label
 var prompt_label: Label
 var debug_label: Label
+var health_label: Label
+var ammo_label: Label
+var crosshair: Label
 
 
-func setup(player_value: RookController, vehicle_value: ArcadeVehicle, day_night_value: DayNightSystem, camera_value: ThirdPersonCamera) -> void:
+func setup(player_value: RookController, vehicle_value: ArcadeVehicle, day_night_value: DayNightSystem, camera_value: ThirdPersonCamera, combat_value: CombatSystem, pedestrian_value: PedestrianSystem) -> void:
 	player = player_value
 	vehicle = vehicle_value
 	day_night = day_night_value
 	camera_rig = camera_value
+	combat = combat_value
+	pedestrians = pedestrian_value
 	_build_ui()
 
 
@@ -27,8 +34,12 @@ func _process(_delta: float) -> void:
 	mode_label.text = "DRIVING" if driving else "ON FOOT"
 	speed_label.text = "%03d km/h" % int(abs(vehicle.forward_speed()) * 3.6) if driving else ""
 	clock_label.text = "%s  //  %s" % [day_night.formatted_time(), day_night.phase_name()]
+	health_label.text = "HEALTH  %03d" % int(player.health)
+	ammo_label.text = combat.ammo_text()
+	ammo_label.visible = not driving
+	crosshair.visible = combat.aiming and not driving
 	var target_position := vehicle.global_position if driving else player.global_position
-	debug_label.text = "POSITION  %6.1f  %5.1f  %6.1f\nFORWARD AXIS  -Z\nPHYSICS  60 HZ / JOLT" % [target_position.x, target_position.y, target_position.z]
+	debug_label.text = "POSITION  %6.1f  %5.1f  %6.1f\nFORWARD AXIS  -Z  //  NPC %02d\nPHYSICS  60 HZ / JOLT" % [target_position.x, target_position.y, target_position.z, pedestrians.get_active_agents().size()]
 	if driving:
 		prompt_label.text = "E  EXIT VEHICLE"
 	else:
@@ -48,6 +59,11 @@ func _build_ui() -> void:
 	speed_label = _label("", 18, Color.WHITE)
 	speed_label.position = Vector2(170, 56)
 	title_panel.add_child(speed_label)
+	health_label = _label("HEALTH  100", 14, Color("7ef0bd"))
+	health_label.position = Vector2(270, 58)
+	health_label.size = Vector2(96, 24)
+	health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	title_panel.add_child(health_label)
 
 	var clock_panel := _panel(Vector2(-300, 26), Vector2(272, 62), Color(0.025, 0.04, 0.09, 0.88), true)
 	add_child(clock_panel)
@@ -59,7 +75,7 @@ func _build_ui() -> void:
 
 	var controls := _panel(Vector2(28, -154), Vector2(330, 126), Color(0.025, 0.04, 0.09, 0.84), false, true)
 	add_child(controls)
-	var controls_label := _label("WASD   MOVE / DRIVE\nMOUSE  ORBIT CAMERA\nSHIFT  SPRINT      SPACE  JUMP / BRAKE\nE      ENTER / EXIT      ESC  CURSOR", 14, Color("dbe6f4"))
+	var controls_label := _label("WASD   MOVE / DRIVE\nRMB AIM   LMB FIRE   R RELOAD   Q MELEE\nSHIFT  SPRINT      SPACE  JUMP / BRAKE\nE      ENTER / EXIT      ESC  CURSOR", 14, Color("dbe6f4"))
 	controls_label.position = Vector2(18, 15)
 	controls.add_child(controls_label)
 
@@ -69,6 +85,21 @@ func _build_ui() -> void:
 	prompt_label.position = Vector2(-220, -72)
 	prompt_label.size = Vector2(440, 38)
 	add_child(prompt_label)
+
+	ammo_label = _label("12 / 48", 19, Color("ffcf70"))
+	ammo_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	ammo_label.position = Vector2(-150, -68)
+	ammo_label.size = Vector2(120, 34)
+	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(ammo_label)
+
+	crosshair = _label("+", 30, Color.WHITE)
+	crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair.position = Vector2(-14, -24)
+	crosshair.size = Vector2(28, 48)
+	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crosshair.visible = false
+	add_child(crosshair)
 
 	debug_label = _label("", 12, Color("76f0bf"))
 	debug_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
