@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Johnny's Protocol: City in Chaos</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-root"></div>
+
+      <div id="loading-overlay" class="overlay visible">
+        <div class="overlay-card">
+          <p class="eyebrow">Veridia Heights</p>
+          <h1>Johnny's Protocol</h1>
+          <p id="loading-text">Building the city...</p>
+        </div>
+      </div>
+
+      <div id="pause-overlay" class="overlay">
+        <div class="overlay-card compact">
+          <h2>Paused</h2>
+          <p>Press <kbd>Esc</kbd> to resume.</p>
+        </div>
+      </div>
+
+      <div id="world-map-overlay" class="overlay map-overlay">
+        <div class="map-shell">
+          <header class="map-header">
+            <div><p class="eyebrow">Veridia Region</p><h2>Three-City Map</h2></div>
+            <div class="map-actions"><button id="map-reset" type="button">Reset View</button><button id="map-close" type="button">Close M</button></div>
+          </header>
+          <canvas id="world-map-canvas"></canvas>
+          <footer class="map-footer">
+            <span><i class="legend mission"></i>Mission</span><span><i class="legend shop"></i>Shop</span><span><i class="legend garage"></i>Garage</span><span><i class="legend activity"></i>Activity</span><span><i class="legend travel"></i>Travel</span>
+            <strong>Click to set route · Drag to pan · Scroll to zoom</strong>
+          </footer>
+        </div>
+      </div>
+
+      <div id="error-log" class="error-log"></div>
+
+      <div id="hud">
+        <section class="hud-panel top-left">
+          <div class="label">Johnny's Protocol</div>
+          <div id="objective-text" class="value">Find the yellow mission ring.</div>
+          <div id="mode-text" class="subtle">Mode: On Foot</div>
+          <div id="speed-text" class="subtle">Speed: 0</div>
+          <div id="mission-title-text" class="subtle">Story: Intro</div>
+          <div id="chapter-step-text" class="subtle">Chapter 1 - Step 1/5</div>
+          <div id="money-text" class="subtle">Money: $0</div>
+          <div id="phase-text" class="subtle">Phase: Day</div>
+          <div class="bar-wrap"><span>HP</span><div class="bar"><div id="health-fill" class="bar-fill health"></div></div></div>
+          <div class="bar-wrap"><span>Armor</span><div class="bar"><div id="armor-fill" class="bar-fill armor"></div></div></div>
+          <div id="buff-text" class="subtle">Buff: None</div>
+          <div id="city-text" class="subtle city-name">Veridia Heights</div>
+        </section>
+
+        <section class="hud-panel top-right">
+          <div id="time-text" class="value">13:00</div>
+          <div id="fps-text" class="subtle">FPS: --</div>
+          <div id="entitlement-text" class="subtle">Free roam demo</div>
+          <div id="wanted-text" class="wanted">No Heat</div>
+        </section>
+
+        <section id="phone-panel" class="hud-panel phone-panel hidden">
+          <div class="label">Phone</div>
+          <div id="phone-text" class="phone-text">No messages.</div>
+        </section>
+
+        <section class="hud-panel minimap-panel">
+          <canvas id="minimap-canvas" width="180" height="180"></canvas>
+          <div class="subtle minimap-label">Minimap</div>
+        </section>
+
+        <section id="interaction-panel" class="hud-panel interaction-panel hidden">
+          <div id="interaction-text">Press F to interact.</div>
+        </section>
+
+        <section class="hud-panel bottom-left hints">
+          <div>Move: <kbd>WASD</kbd> / <kbd>Arrows</kbd></div>
+          <div>Camera: drag mouse</div>
+          <div>Run: <kbd>Shift</kbd></div>
+          <div>Enter / Exit Car: <kbd>E</kbd></div>
+          <div>Interact: <kbd>F</kbd></div>
+          <div>Aim / Fire: <kbd>RMB</kbd> + <kbd>LMB</kbd></div>
+          <div>Reload / Weapons: <kbd>R</kbd> / <kbd>1</kbd><kbd>2</kbd></div>
+          <div>Melee: <kbd>Q</kbd> · Jump: <kbd>Space</kbd></div>
+          <div>Map: <kbd>M</kbd> · Handbrake: <kbd>Space</kbd></div>
+          <div>Debug: <kbd>`</kbd></div>
+        </section>
+
+        <section class="hud-panel weapon-panel">
+          <div id="weapon-text" class="label">Blaster A</div>
+          <div id="ammo-text" class="ammo">12 / 72</div>
+        </section>
+
+        <div id="crosshair" class="crosshair"><span></span><span></span></div>
+
+        <section id="debug-panel" class="hud-panel bottom-right debug hidden">
+          <div id="debug-text">Debug</div>
+        </section>
+
+        <div id="mission-toast" class="mission-toast"></div>
+      </div>
+    </div>
+  </body>
+</html>

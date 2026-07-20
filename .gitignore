@@ -1,0 +1,9 @@
+.DS_Store
+legacy-web/node_modules/
+legacy-web/dist/
+godot/.godot/
+godot/builds/
+godot/logs/
+art-source/cache/
+*.blend1
+*.tmp

@@ -1,0 +1,19 @@
+{
+  "name": "mini-action-city-asset-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 3002",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js",
+    "catalog:assets": "node scripts/generate-asset-catalog.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 3002"
+  },
+  "dependencies": {
+    "three": "0.181.1"
+  },
+  "devDependencies": {
+    "vite": "6.4.1"
+  }
+}
