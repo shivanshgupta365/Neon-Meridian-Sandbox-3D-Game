@@ -1,8 +1,8 @@
 # Neon Meridian
 
 Native Godot 4.7.1 rebuild of the archived Three.js prototype. This repository
-currently contains the foundation and benchmark-district delivery gates, not the
-complete campaign.
+currently contains the foundation, benchmark-district, and four-mission vertical
+slice delivery gates, not the complete 3 km city or 24-mission campaign.
 
 ## Current Milestone
 
@@ -17,6 +17,11 @@ complete campaign.
 - Original Blender-authored sidearm, over-shoulder aiming, occluded hitscan,
   reloads, melee, hit reactions, and health/ammo HUD.
 - A physically enterable Mirage Club benchmark interior.
+- Four linked blackout-conspiracy missions with markers and ordered checkpoints.
+- Witnessed five-level wanted heat with pursuing police responders and cooldown.
+- Heading-up minimap plus a pausing `M` full-district map.
+- Night Market ammunition shop, Meridian Motors service bay, economy, and
+  versioned quick save/load.
 - Native macOS universal and Windows x86_64 export presets.
 
 ## Controls
@@ -29,6 +34,8 @@ complete campaign.
 | Enter or exit nearest vehicle | `E` |
 | Aim / fire | Hold right mouse / left mouse |
 | Reload / melee | `R` / `Q` |
+| Interact / full map | `F` / `M` |
+| Quick save / quick load | `F5` / `F9` |
 | Orbit camera | Mouse movement |
 | Zoom camera | Mouse wheel |
 | Release mouse | `Esc` |
@@ -86,3 +93,12 @@ Commercial use requires preserving license notices and keeping
 The previous browser prototype and its original asset packs are preserved in
 `legacy-web/`. The archive baseline is tagged `legacy-web-final`; it is not part
 of the native runtime.
+
+## Delivery Status
+
+Completed: Gates 1–3 (foundation, benchmark district, vertical slice).
+
+Not yet produced: streamed six-district city, full campaign, vehicle/character
+catalog, rain, boats/motorcycles, property progression, release signing,
+accessibility pass, controller support, and later co-op prototype. See
+`godot/docs/ARCHITECTURE.md` for the tested boundaries and next gate.

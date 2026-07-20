@@ -1,0 +1,89 @@
+class_name MapSystem
+extends CanvasLayer
+
+var map_open := false
+var minimap: MeridianMapView
+var full_map: MeridianMapView
+var _overlay: Control
+
+
+func setup(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:
+	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_minimap(player, mission, wanted, interactions)
+	_build_full_map(player, mission, wanted, interactions)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("map_toggle"):
+		set_map_open(not map_open)
+		get_viewport().set_input_as_handled()
+	elif map_open and event.is_action_pressed("pause_cursor"):
+		set_map_open(false)
+		get_viewport().set_input_as_handled()
+	elif map_open and event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			full_map.world_range = maxf(full_map.world_range - 10.0, 65.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			full_map.world_range = minf(full_map.world_range + 10.0, 150.0)
+
+
+func set_map_open(active: bool) -> void:
+	map_open = active
+	_overlay.visible = active
+	minimap.visible = not active
+	get_tree().paused = active
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if active else Input.MOUSE_MODE_CAPTURED
+
+
+func _build_minimap(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:
+	var panel := Panel.new()
+	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	panel.position = Vector2(-222, 104)
+	panel.size = Vector2(194, 194)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.015, 0.025, 0.055, 0.9)
+	style.border_color = Color(0.17, 0.63, 0.68, 0.8)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(16)
+	panel.add_theme_stylebox_override("panel", style)
+	add_child(panel)
+	minimap = MeridianMapView.new()
+	minimap.position = Vector2(7, 7)
+	minimap.size = Vector2(180, 180)
+	minimap.heading_up = true
+	minimap.world_range = 70.0
+	minimap.setup(player, mission, wanted, interactions)
+	panel.add_child(minimap)
+
+
+func _build_full_map(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:
+	_overlay = Control.new()
+	_overlay.name = "FullCityMap"
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	_overlay.visible = false
+	add_child(_overlay)
+	var background := ColorRect.new()
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.color = Color(0.005, 0.01, 0.025, 0.97)
+	_overlay.add_child(background)
+	full_map = MeridianMapView.new()
+	full_map.set_anchors_preset(Control.PRESET_CENTER)
+	full_map.position = Vector2(-480, -330)
+	full_map.size = Vector2(960, 660)
+	full_map.heading_up = false
+	full_map.show_labels = true
+	full_map.world_range = 125.0
+	full_map.setup(player, mission, wanted, interactions)
+	_overlay.add_child(full_map)
+	var hint := Label.new()
+	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hint.position = Vector2(-300, -52)
+	hint.size = Vector2(600, 28)
+	hint.text = "M / ESC  CLOSE MAP     MOUSE WHEEL  ZOOM"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_color_override("font_color", Color("bed3e5"))
+	_overlay.add_child(hint)

@@ -9,6 +9,11 @@ var hud: GameHUD
 var traffic: TrafficSystem
 var pedestrians: PedestrianSystem
 var combat: CombatSystem
+var interactions: WorldInteractionSystem
+var wanted: WantedSystem
+var missions: MissionSystem
+var map_system: MapSystem
+var save_system: SaveSystem
 var current_vehicle: ArcadeVehicle
 
 
@@ -47,10 +52,34 @@ func _ready() -> void:
 	add_child(combat)
 	combat.setup(player, camera_rig, pedestrians)
 
+	interactions = WorldInteractionSystem.new()
+	add_child(interactions)
+	interactions.setup(player, combat, _get_current_vehicle)
+
+	wanted = WantedSystem.new()
+	add_child(wanted)
+	wanted.setup(self, player, pedestrians, combat)
+
+	missions = MissionSystem.new()
+	add_child(missions)
+	missions.setup(player, pedestrians, interactions, wanted, _get_current_vehicle)
+
+	map_system = MapSystem.new()
+	add_child(map_system)
+	map_system.setup(player, missions, wanted, interactions)
+
 	hud = GameHUD.new()
 	add_child(hud)
 	hud.setup(player, vehicle, day_night, camera_rig, combat, pedestrians)
+	hud.bind_progression(missions, wanted, interactions)
 	combat.hud = hud
+	interactions.notification_requested.connect(hud.show_notification)
+	missions.notification_requested.connect(hud.show_notification)
+
+	save_system = SaveSystem.new()
+	add_child(save_system)
+	save_system.setup(player, day_night, combat, interactions, wanted, missions)
+	save_system.notification_requested.connect(hud.show_notification)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -97,6 +126,10 @@ func _nearest_enterable_vehicle() -> ArcadeVehicle:
 	return nearest
 
 
+func _get_current_vehicle() -> ArcadeVehicle:
+	return current_vehicle
+
+
 func _configure_input_map() -> void:
 	_add_key_action("move_forward", KEY_W)
 	_add_key_action("move_back", KEY_S)
@@ -113,8 +146,12 @@ func _configure_input_map() -> void:
 	_add_key_action("sprint", KEY_SHIFT)
 	_add_key_action("jump_handbrake", KEY_SPACE)
 	_add_key_action("enter_exit_vehicle", KEY_E)
+	_add_key_action("interact", KEY_F)
 	_add_key_action("reload", KEY_R)
 	_add_key_action("melee", KEY_Q)
+	_add_key_action("map_toggle", KEY_M)
+	_add_key_action("quick_save", KEY_F5)
+	_add_key_action("quick_load", KEY_F9)
 	_add_key_action("pause_cursor", KEY_ESCAPE)
 	_add_mouse_action("aim", MOUSE_BUTTON_RIGHT)
 	_add_mouse_action("fire", MOUSE_BUTTON_LEFT)

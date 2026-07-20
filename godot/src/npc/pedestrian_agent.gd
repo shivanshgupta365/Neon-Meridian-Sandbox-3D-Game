@@ -120,6 +120,11 @@ func apply_damage(amount: float, hit_direction := Vector3.ZERO) -> void:
 		downed.emit(self)
 
 
+func set_role_color(color: Color) -> void:
+	if _shirt_material:
+		_shirt_material.albedo_color = color
+
+
 func _route_target() -> Vector3:
 	if waypoints.is_empty():
 		return global_position

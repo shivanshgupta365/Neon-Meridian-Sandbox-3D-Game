@@ -1,0 +1,113 @@
+class_name WantedSystem
+extends Node
+
+signal heat_changed(level: int, heat: float)
+
+var heat := 0.0
+var level := 0
+var last_witnessed_position := Vector3.ZERO
+var player: RookController
+var world_root: Node3D
+var pedestrians: PedestrianSystem
+var responders: Array[PedestrianAgent] = []
+var _time_since_crime := 999.0
+var _last_level := 0
+
+
+func setup(root_value: Node3D, player_value: RookController, pedestrian_value: PedestrianSystem, combat: CombatSystem) -> void:
+	world_root = root_value
+	player = player_value
+	pedestrians = pedestrian_value
+	combat.weapon_fired.connect(_on_weapon_fired)
+	combat.target_damaged.connect(_on_target_damaged)
+
+
+func _physics_process(delta: float) -> void:
+	_time_since_crime += delta
+	var police_has_sight := false
+	for responder in responders:
+		if is_instance_valid(responder) and responder.active and responder.global_position.distance_to(player.global_position) < 30.0:
+			police_has_sight = true
+			last_witnessed_position = player.global_position
+			break
+	if heat > 0.0 and _time_since_crime > 7.0 and not police_has_sight:
+		heat = maxf(heat - 9.0 * delta, 0.0)
+	_update_level()
+
+
+func add_heat(amount: float, witnessed_position: Vector3) -> void:
+	heat = clampf(heat + amount, 0.0, 500.0)
+	last_witnessed_position = witnessed_position
+	_time_since_crime = 0.0
+	_update_level()
+
+
+func clear_heat() -> void:
+	heat = 0.0
+	_update_level()
+
+
+func serialize() -> Dictionary:
+	return {"heat": heat, "last_witnessed": [last_witnessed_position.x, last_witnessed_position.y, last_witnessed_position.z]}
+
+
+func apply_save(data: Dictionary) -> void:
+	heat = clampf(float(data.get("heat", 0.0)), 0.0, 500.0)
+	var position_data: Array = data.get("last_witnessed", []) as Array
+	if position_data.size() == 3:
+		last_witnessed_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+	_update_level()
+
+
+func _on_weapon_fired(origin: Vector3) -> void:
+	var witnessed := false
+	for agent in pedestrians.get_active_agents():
+		if not agent.hostile and agent.global_position.distance_to(origin) < 32.0:
+			witnessed = true
+			break
+	if witnessed:
+		add_heat(70.0, origin)
+
+
+func _on_target_damaged(target: Object) -> void:
+	if not target is PedestrianAgent:
+		return
+	var agent := target as PedestrianAgent
+	if agent.is_in_group("police"):
+		add_heat(180.0, agent.global_position)
+	elif not agent.hostile:
+		add_heat(120.0, agent.global_position)
+
+
+func _update_level() -> void:
+	level = ceili(heat / 100.0) if heat > 0.0 else 0
+	if level != _last_level:
+		_last_level = level
+		_sync_responders()
+	heat_changed.emit(level, heat)
+
+
+func _sync_responders() -> void:
+	var desired := mini(level, 3)
+	while responders.size() < desired:
+		_spawn_responder(responders.size())
+	while responders.size() > desired:
+		var responder: PedestrianAgent = responders.pop_back() as PedestrianAgent
+		pedestrians.agents.erase(responder)
+		if is_instance_valid(responder):
+			responder.queue_free()
+
+
+func _spawn_responder(index: int) -> void:
+	var spawn_points: Array[Vector3] = [Vector3(-36.5, 0.3, -78), Vector3(29.8, 0.3, 76), Vector3(-58.5, 0.3, 68)]
+	var spawn: Vector3 = spawn_points[index % spawn_points.size()]
+	var responder := PedestrianAgent.new()
+	var patrol_route: Array[Vector3] = [spawn, spawn + Vector3(0, 0, 8)]
+	responder.configure(20 + index, true, player, patrol_route)
+	world_root.add_child(responder)
+	responder.name = "MeridianPoliceResponder"
+	responder.add_to_group("police")
+	responder.set_role_color(Color("244f8f"))
+	responder.alerted = true
+	responders.append(responder)
+	pedestrians.agents.append(responder)

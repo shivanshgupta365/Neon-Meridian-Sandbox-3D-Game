@@ -25,3 +25,4 @@ run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_direction
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_runtime_controls.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_traffic_system.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_benchmark_gate.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_vertical_slice.gd

@@ -1,0 +1,95 @@
+class_name SaveSystem
+extends Node
+
+signal notification_requested(message: String)
+
+const SAVE_VERSION := 1
+const DEFAULT_PATH := "user://neon_meridian_save_v1.json"
+
+var save_path := DEFAULT_PATH
+var player: RookController
+var day_night: DayNightSystem
+var combat: CombatSystem
+var interactions: WorldInteractionSystem
+var wanted: WantedSystem
+var mission: MissionSystem
+
+
+func setup(player_value: RookController, day_night_value: DayNightSystem, combat_value: CombatSystem, interaction_value: WorldInteractionSystem, wanted_value: WantedSystem, mission_value: MissionSystem) -> void:
+	player = player_value
+	day_night = day_night_value
+	combat = combat_value
+	interactions = interaction_value
+	wanted = wanted_value
+	mission = mission_value
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("quick_save"):
+		save_game()
+	elif event.is_action_pressed("quick_load"):
+		load_game()
+
+
+func snapshot() -> Dictionary:
+	return {
+		"version": SAVE_VERSION,
+		"city": "neon_strand_benchmark",
+		"player": {
+			"position": [player.global_position.x, player.global_position.y, player.global_position.z],
+			"yaw": player.rotation.y,
+			"health": player.health,
+		},
+		"time_minutes": day_night.minutes,
+		"combat": {"magazine": combat.magazine, "reserve_ammo": combat.reserve_ammo},
+		"economy": interactions.serialize(),
+		"wanted": wanted.serialize(),
+		"mission": mission.serialize(),
+	}
+
+
+func apply_snapshot(data: Dictionary) -> bool:
+	if int(data.get("version", 0)) != SAVE_VERSION:
+		return false
+	var player_data := data.get("player", {}) as Dictionary
+	var position_data := player_data.get("position", []) as Array
+	if position_data.size() == 3:
+		player.global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+	player.rotation.y = float(player_data.get("yaw", player.rotation.y))
+	player.health = clampf(float(player_data.get("health", player.max_health)), 1.0, player.max_health)
+	day_night.minutes = fmod(float(data.get("time_minutes", day_night.minutes)), 1440.0)
+	var combat_data := data.get("combat", {}) as Dictionary
+	combat.magazine = clampi(int(combat_data.get("magazine", combat.magazine)), 0, CombatSystem.MAGAZINE_SIZE)
+	combat.reserve_ammo = maxi(int(combat_data.get("reserve_ammo", combat.reserve_ammo)), 0)
+	interactions.apply_save(data.get("economy", {}) as Dictionary)
+	wanted.apply_save(data.get("wanted", {}) as Dictionary)
+	mission.apply_save(data.get("mission", {}) as Dictionary)
+	return true
+
+
+func save_game() -> bool:
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
+	if not file:
+		notification_requested.emit("SAVE FAILED")
+		return false
+	file.store_string(JSON.stringify(snapshot(), "  "))
+	file.close()
+	notification_requested.emit("GAME SAVED")
+	return true
+
+
+func load_game() -> bool:
+	if not FileAccess.file_exists(save_path):
+		notification_requested.emit("NO SAVE FOUND")
+		return false
+	var file := FileAccess.open(save_path, FileAccess.READ)
+	if not file:
+		notification_requested.emit("LOAD FAILED")
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary or not apply_snapshot(parsed as Dictionary):
+		notification_requested.emit("SAVE IS INVALID OR INCOMPATIBLE")
+		return false
+	notification_requested.emit("GAME LOADED")
+	return true

@@ -2,6 +2,7 @@ class_name CombatSystem
 extends Node
 
 signal weapon_fired(origin: Vector3)
+signal target_damaged(target: Object)
 
 const MAGAZINE_SIZE := 12
 const MAX_RANGE := 85.0
@@ -88,6 +89,7 @@ func fire_ray(origin: Vector3, direction: Vector3, consume_ammo := true) -> Obje
 	last_hit = result.get("collider") as Object
 	if last_hit and last_hit.has_method("apply_damage"):
 		last_hit.call("apply_damage", 34.0, direction)
+		target_damaged.emit(last_hit)
 	return last_hit
 
 
@@ -124,6 +126,7 @@ func _melee_attack() -> void:
 			nearest_distance = distance
 	if nearest:
 		nearest.apply_damage(30.0, forward)
+		target_damaged.emit(nearest)
 
 
 func _attach_sidearm() -> void:

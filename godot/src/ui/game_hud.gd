@@ -7,6 +7,9 @@ var day_night: DayNightSystem
 var camera_rig: ThirdPersonCamera
 var combat: CombatSystem
 var pedestrians: PedestrianSystem
+var missions: MissionSystem
+var wanted: WantedSystem
+var interactions: WorldInteractionSystem
 var mode_label: Label
 var speed_label: Label
 var clock_label: Label
@@ -15,6 +18,12 @@ var debug_label: Label
 var health_label: Label
 var ammo_label: Label
 var crosshair: Label
+var mission_title_label: Label
+var objective_label: Label
+var wanted_label: Label
+var money_label: Label
+var notification_label: Label
+var _notification_time := 0.0
 
 
 func setup(player_value: RookController, vehicle_value: ArcadeVehicle, day_night_value: DayNightSystem, camera_value: ThirdPersonCamera, combat_value: CombatSystem, pedestrian_value: PedestrianSystem) -> void:
@@ -38,13 +47,41 @@ func _process(_delta: float) -> void:
 	ammo_label.text = combat.ammo_text()
 	ammo_label.visible = not driving
 	crosshair.visible = combat.aiming and not driving
+	if missions:
+		mission_title_label.text = missions.title()
+		objective_label.text = missions.objective()
+	if wanted:
+		wanted_label.text = "WANTED  %s" % ("*".repeat(wanted.level) if wanted.level > 0 else "CLEAR")
+		wanted_label.add_theme_color_override("font_color", Color("ff626d") if wanted.level > 0 else Color("77dcb2"))
+	if interactions:
+		money_label.text = "$%05d" % interactions.money
+	_notification_time = maxf(_notification_time - _delta, 0.0)
+	notification_label.visible = _notification_time > 0.0
 	var target_position := vehicle.global_position if driving else player.global_position
 	debug_label.text = "POSITION  %6.1f  %5.1f  %6.1f\nFORWARD AXIS  -Z  //  NPC %02d\nPHYSICS  60 HZ / JOLT" % [target_position.x, target_position.y, target_position.z, pedestrians.get_active_agents().size()]
 	if driving:
 		prompt_label.text = "E  EXIT VEHICLE"
 	else:
-		var distance := player.global_position.distance_to(vehicle.global_position)
-		prompt_label.text = "E  ENTER NEON SEDAN" if distance < 4.2 else "EXPLORE NEON STRAND"
+		var interaction_prompt := interactions.prompt_text() if interactions else ""
+		if not interaction_prompt.is_empty():
+			prompt_label.text = interaction_prompt
+		else:
+			var distance := player.global_position.distance_to(vehicle.global_position)
+			prompt_label.text = "E  ENTER NEON SEDAN" if distance < 4.2 else "EXPLORE NEON STRAND"
+
+
+func bind_progression(mission_value: MissionSystem, wanted_value: WantedSystem, interaction_value: WorldInteractionSystem) -> void:
+	missions = mission_value
+	wanted = wanted_value
+	interactions = interaction_value
+
+
+func show_notification(message: String) -> void:
+	if not notification_label:
+		return
+	notification_label.text = message
+	notification_label.visible = true
+	_notification_time = 3.2
 
 
 func _build_ui() -> void:
@@ -73,9 +110,33 @@ func _build_ui() -> void:
 	clock_label.size = Vector2(248, 30)
 	clock_panel.add_child(clock_label)
 
+	var mission_panel := _panel(Vector2(28, 150), Vector2(430, 94), Color(0.025, 0.04, 0.09, 0.86))
+	add_child(mission_panel)
+	mission_title_label = _label("MISSION 01  //  BLACKOUT ARRIVAL", 15, Color("ffcf70"))
+	mission_title_label.position = Vector2(18, 13)
+	mission_panel.add_child(mission_title_label)
+	objective_label = _label("Reach the Mirage Club during the blackout.", 16, Color("edf3fa"))
+	objective_label.position = Vector2(18, 44)
+	objective_label.size = Vector2(394, 40)
+	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mission_panel.add_child(objective_label)
+
+	wanted_label = _label("WANTED  CLEAR", 15, Color("77dcb2"))
+	wanted_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	wanted_label.position = Vector2(-300, 314)
+	wanted_label.size = Vector2(272, 28)
+	wanted_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(wanted_label)
+	money_label = _label("$00250", 18, Color("ffcf70"))
+	money_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	money_label.position = Vector2(-300, 344)
+	money_label.size = Vector2(272, 28)
+	money_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(money_label)
+
 	var controls := _panel(Vector2(28, -154), Vector2(330, 126), Color(0.025, 0.04, 0.09, 0.84), false, true)
 	add_child(controls)
-	var controls_label := _label("WASD   MOVE / DRIVE\nRMB AIM   LMB FIRE   R RELOAD   Q MELEE\nSHIFT  SPRINT      SPACE  JUMP / BRAKE\nE      ENTER / EXIT      ESC  CURSOR", 14, Color("dbe6f4"))
+	var controls_label := _label("WASD MOVE / DRIVE   RMB AIM   LMB FIRE\nR RELOAD   Q MELEE   F INTERACT   M MAP\nSHIFT SPRINT   SPACE JUMP / BRAKE\nE ENTER / EXIT   F5 SAVE   F9 LOAD", 14, Color("dbe6f4"))
 	controls_label.position = Vector2(18, 15)
 	controls.add_child(controls_label)
 
@@ -100,6 +161,14 @@ func _build_ui() -> void:
 	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	crosshair.visible = false
 	add_child(crosshair)
+
+	notification_label = _label("", 19, Color("ffcf70"))
+	notification_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	notification_label.position = Vector2(-280, 28)
+	notification_label.size = Vector2(560, 42)
+	notification_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notification_label.visible = false
+	add_child(notification_label)
 
 	debug_label = _label("", 12, Color("76f0bf"))
 	debug_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
