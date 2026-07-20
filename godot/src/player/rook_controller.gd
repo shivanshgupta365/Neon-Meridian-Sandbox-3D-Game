@@ -1,0 +1,182 @@
+class_name RookController
+extends CharacterBody3D
+
+@export var walk_speed := 5.0
+@export var run_speed := 8.5
+@export var acceleration := 24.0
+@export var air_control := 6.0
+@export var jump_velocity := 6.2
+
+var camera_rig: ThirdPersonCamera
+var control_enabled := true
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+var _visual: Node3D
+var _left_arm: Node3D
+var _right_arm: Node3D
+var _left_leg: Node3D
+var _right_leg: Node3D
+var _stride_time := 0.0
+
+
+func _ready() -> void:
+	name = "Rook"
+	set_collision_layer_value(1, false)
+	set_collision_layer_value(2, true)
+	set_collision_mask_value(1, true)
+	set_collision_mask_value(3, true)
+	_build_collision()
+	_build_original_visual()
+
+
+func _physics_process(delta: float) -> void:
+	if not control_enabled:
+		velocity = Vector3.ZERO
+		return
+
+	var move_input := Vector2(
+		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+	)
+	var camera_basis := camera_rig.get_movement_basis() if camera_rig else Basis.IDENTITY
+	var desired_direction := AxisConventions.camera_relative_direction(move_input, camera_basis)
+	var target_speed := run_speed if Input.is_action_pressed("sprint") else walk_speed
+	var target_velocity := desired_direction * target_speed
+	var response := acceleration if is_on_floor() else air_control
+	velocity.x = move_toward(velocity.x, target_velocity.x, response * delta)
+	velocity.z = move_toward(velocity.z, target_velocity.z, response * delta)
+
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif Input.is_action_just_pressed("jump_handbrake"):
+		velocity.y = jump_velocity
+
+	if desired_direction.length_squared() > 0.01:
+		var target_yaw := AxisConventions.yaw_for_forward(desired_direction)
+		rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-14.0 * delta))
+
+	move_and_slide()
+	_update_animation(delta, desired_direction.length())
+
+
+func set_control_active(active: bool) -> void:
+	control_enabled = active
+	visible = active
+	set_physics_process(active)
+	if not active:
+		velocity = Vector3.ZERO
+
+
+func camera_anchor_position() -> Vector3:
+	return global_position + Vector3.UP * 1.48
+
+
+func _build_collision() -> void:
+	var shape_node := CollisionShape3D.new()
+	shape_node.name = "PlayerCollider"
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.76
+	shape_node.shape = capsule
+	shape_node.position.y = 0.88
+	add_child(shape_node)
+
+
+func _build_original_visual() -> void:
+	_visual = Node3D.new()
+	_visual.name = "RookVisual"
+	add_child(_visual)
+
+	var skin := _material(Color("b86d4f"), 0.75)
+	var jacket := _material(Color("16a4a8"), 0.52)
+	var shirt := _material(Color("f1c75b"), 0.7)
+	var pants := _material(Color("172742"), 0.8)
+	var shoe := _material(Color("11141b"), 0.45)
+	var hair := _material(Color("241813"), 0.9)
+	var metal := _material(Color("d6d8e0"), 0.2, 0.7)
+
+	_add_capsule(_visual, "Torso", Vector3(0, 1.15, 0), Vector3(0.48, 0.68, 0.28), jacket)
+	_add_box(_visual, "ShirtStripe", Vector3(0, 1.22, -0.255), Vector3(0.26, 0.34, 0.035), shirt)
+	_add_sphere(_visual, "Head", Vector3(0, 1.72, 0), Vector3(0.29, 0.34, 0.29), skin)
+	_add_capsule(_visual, "Hair", Vector3(0, 1.94, 0.025), Vector3(0.3, 0.17, 0.3), hair)
+	_add_box(_visual, "Visor", Vector3(0, 1.78, -0.265), Vector3(0.32, 0.055, 0.035), metal)
+
+	_left_arm = _make_limb_pivot(_visual, "LeftArm", Vector3(-0.36, 1.43, 0), skin, jacket, false)
+	_right_arm = _make_limb_pivot(_visual, "RightArm", Vector3(0.36, 1.43, 0), skin, jacket, false)
+	_left_leg = _make_limb_pivot(_visual, "LeftLeg", Vector3(-0.16, 0.88, 0), pants, shoe, true)
+	_right_leg = _make_limb_pivot(_visual, "RightLeg", Vector3(0.16, 0.88, 0), pants, shoe, true)
+
+
+func _make_limb_pivot(parent: Node3D, limb_name: String, position_value: Vector3, primary: Material, end_material: Material, leg: bool) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = limb_name
+	pivot.position = position_value
+	parent.add_child(pivot)
+	var length: float = 0.76 if leg else 0.65
+	_add_capsule(pivot, "Upper", Vector3(0, -length * 0.36, 0), Vector3(0.16, length * 0.62, 0.16), primary)
+	_add_capsule(pivot, "Lower", Vector3(0, -length * 0.78, -0.015), Vector3(0.13, length * 0.42, 0.13), end_material if leg else primary)
+	if leg:
+		_add_box(pivot, "Shoe", Vector3(0, -length, -0.11), Vector3(0.18, 0.12, 0.32), end_material)
+	else:
+		_add_sphere(pivot, "Hand", Vector3(0, -length, 0), Vector3.ONE * 0.13, end_material)
+	return pivot
+
+
+func _update_animation(delta: float, movement_amount: float) -> void:
+	var planar_speed := Vector2(velocity.x, velocity.z).length()
+	if movement_amount > 0.05 and is_on_floor():
+		_stride_time += delta * (7.5 + planar_speed * 0.35)
+	var amplitude: float = minf(planar_speed / run_speed, 1.0) * 0.72
+	var stride: float = sin(_stride_time) * amplitude
+	_left_arm.rotation.x = lerp(_left_arm.rotation.x, -stride, 1.0 - exp(-12.0 * delta))
+	_right_arm.rotation.x = lerp(_right_arm.rotation.x, stride, 1.0 - exp(-12.0 * delta))
+	_left_leg.rotation.x = lerp(_left_leg.rotation.x, stride, 1.0 - exp(-12.0 * delta))
+	_right_leg.rotation.x = lerp(_right_leg.rotation.x, -stride, 1.0 - exp(-12.0 * delta))
+	_visual.position.y = abs(sin(_stride_time * 2.0)) * 0.025 * amplitude
+
+
+func _material(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
+
+
+func _add_box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	mesh_node.mesh = mesh
+	mesh_node.position = pos
+	parent.add_child(mesh_node)
+	return mesh_node
+
+
+func _add_capsule(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = node_name
+	var mesh := CapsuleMesh.new()
+	mesh.radius = size.x
+	mesh.height = size.y
+	mesh.material = material
+	mesh_node.mesh = mesh
+	mesh_node.position = pos
+	mesh_node.scale = Vector3(1.0, 1.0, size.z / max(size.x, 0.001))
+	parent.add_child(mesh_node)
+	return mesh_node
+
+
+func _add_sphere(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = node_name
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.material = material
+	mesh_node.mesh = mesh
+	mesh_node.position = pos
+	mesh_node.scale = size
+	parent.add_child(mesh_node)
+	return mesh_node

@@ -1,0 +1,5 @@
+asset_id,source,author,license,download_date,checksum,modifications,usage
+neon_meridian_procedural,res://src/world/benchmark_district.gd,Neon Meridian project,Original,2026-07-20,n/a,Authored procedural geometry,Benchmark district
+rook_procedural,res://src/player/rook_controller.gd,Neon Meridian project,Original,2026-07-20,n/a,Authored procedural character,Player benchmark model
+neon_sedan,res://assets/models/neon_sedan.glb,Neon Meridian project,Original,2026-07-20,610f5f5efbc1ea78aecba9759c68abfa8b2e3ae364a41e9bd89ac20a9ea3439b,Blender-authored PBR model with editable source,Driveable benchmark vehicle
+godot_engine,https://godotengine.org/,Godot Engine contributors,MIT,2026-07-20,n/a,Unmodified engine runtime,Game engine

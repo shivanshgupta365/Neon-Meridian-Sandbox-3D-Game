@@ -1,0 +1,78 @@
+class_name ThirdPersonCamera
+extends Node3D
+
+@export var follow_response := 12.0
+@export var on_foot_distance := 7.8
+@export var driving_distance := 10.5
+@export var mouse_sensitivity := 0.0028
+
+var target: Node3D
+var target_height := 1.45
+var driving_mode := false
+var yaw := 0.0
+var pitch := -0.28
+var _distance := 7.8
+var _pivot: Node3D
+var _spring: SpringArm3D
+var camera: Camera3D
+
+
+func _ready() -> void:
+	name = "ThirdPersonCamera"
+	_pivot = Node3D.new()
+	_pivot.name = "PitchPivot"
+	add_child(_pivot)
+	_spring = SpringArm3D.new()
+	_spring.name = "CameraCollisionProbe"
+	_spring.spring_length = on_foot_distance
+	_spring.margin = 0.22
+	_spring.collision_mask = 1
+	_pivot.add_child(_spring)
+	camera = Camera3D.new()
+	camera.name = "GameplayCamera"
+	camera.current = true
+	camera.fov = 68.0
+	_spring.add_child(camera)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= event.relative.x * mouse_sensitivity
+		pitch = clamp(pitch - event.relative.y * mouse_sensitivity, -1.05, 0.24)
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_distance = max(_distance - 0.65, 4.5)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_distance = min(_distance + 0.65, 13.5)
+	if event.is_action_pressed("pause_cursor"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(target):
+		return
+	var anchor := target.global_position + Vector3.UP * target_height
+	var response := 1.0 - exp(-follow_response * delta)
+	global_position = global_position.lerp(anchor, response)
+	rotation.y = yaw
+	_pivot.rotation.x = pitch
+	var target_distance := driving_distance if driving_mode else on_foot_distance
+	if abs(_distance - target_distance) > 2.5:
+		target_distance = _distance
+	_distance = lerp(_distance, target_distance, 1.0 - exp(-4.0 * delta))
+	_spring.spring_length = _distance
+	camera.fov = lerp(camera.fov, 74.0 if driving_mode else 68.0, 1.0 - exp(-5.0 * delta))
+
+
+func set_target(new_target: Node3D, height: float, is_driving: bool) -> void:
+	target = new_target
+	target_height = height
+	driving_mode = is_driving
+	_distance = driving_distance if is_driving else on_foot_distance
+	if is_instance_valid(target):
+		global_position = target.global_position + Vector3.UP * height
+
+
+func get_movement_basis() -> Basis:
+	return Basis(Vector3.UP, yaw)
