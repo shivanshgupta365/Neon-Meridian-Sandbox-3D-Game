@@ -12,6 +12,13 @@ func _run() -> void:
 	root.add_child(world)
 	var district := BenchmarkDistrict.new()
 	world.add_child(district)
+	var skyline := get_nodes_in_group("skyline_lod")
+	var reflection_probes := get_nodes_in_group("district_reflection_probes")
+	var road_mesh := district.find_child("OceanDrive", true, false) as MeshInstance3D
+	var road_material := road_mesh.get_active_material(0) as StandardMaterial3D if road_mesh else null
+	_assert(skyline.size() == 16, "Distant skyline uses sixteen authored LOD proxies")
+	_assert(reflection_probes.size() == 2, "District contains two local reflection probes")
+	_assert(road_mesh != null and road_material != null and road_material.albedo_texture != null and road_material.normal_texture != null, "Road surface uses albedo and normal PBR maps")
 	var player := RookController.new()
 	player.position = Vector3.ZERO
 	world.add_child(player)

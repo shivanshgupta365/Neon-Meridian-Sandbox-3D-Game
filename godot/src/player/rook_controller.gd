@@ -113,21 +113,32 @@ func _build_original_visual() -> void:
 	add_child(_visual)
 
 	var skin := _material(Color("b86d4f"), 0.75)
-	var jacket := _material(Color("16a4a8"), 0.52)
-	var shirt := _material(Color("f1c75b"), 0.7)
-	var pants := _material(Color("172742"), 0.8)
-	var shoe := _material(Color("11141b"), 0.45)
+	var jacket := _material(Color("176f78"), 0.48)
+	var shirt := _material(Color("e9bd56"), 0.66)
+	var pants := _material(Color("162238"), 0.76)
+	var shoe := _material(Color("0a0d12"), 0.3)
 	var hair := _material(Color("241813"), 0.9)
-	var metal := _material(Color("d6d8e0"), 0.2, 0.7)
+	var metal := _material(Color("c4cbd0"), 0.18, 0.76)
+	var lens := _material(Color("102b36"), 0.08, 0.42)
+	var leather := _material(Color("39231d"), 0.5)
 
-	_add_capsule(_visual, "Torso", Vector3(0, 1.15, 0), Vector3(0.48, 0.68, 0.28), jacket)
-	_add_box(_visual, "ShirtStripe", Vector3(0, 1.22, -0.255), Vector3(0.26, 0.34, 0.035), shirt)
-	_add_sphere(_visual, "Head", Vector3(0, 1.72, 0), Vector3(0.29, 0.34, 0.29), skin)
-	_add_capsule(_visual, "Hair", Vector3(0, 1.94, 0.025), Vector3(0.3, 0.17, 0.3), hair)
-	_add_box(_visual, "Visor", Vector3(0, 1.78, -0.265), Vector3(0.32, 0.055, 0.035), metal)
+	_add_capsule(_visual, "Torso", Vector3(0, 1.19, 0), Vector3(0.39, 0.7, 0.25), jacket)
+	_add_box(_visual, "ShirtInset", Vector3(0, 1.25, -0.235), Vector3(0.2, 0.42, 0.03), shirt)
+	_add_box(_visual, "JacketZipper", Vector3(0, 1.21, -0.256), Vector3(0.025, 0.58, 0.025), metal)
+	_add_box(_visual, "Belt", Vector3(0, 0.88, -0.01), Vector3(0.68, 0.08, 0.36), leather)
+	_add_box(_visual, "BeltBuckle", Vector3(0, 0.88, -0.205), Vector3(0.13, 0.1, 0.035), metal)
+	_add_cylinder(_visual, "Neck", Vector3(0, 1.59, 0), 0.115, 0.22, skin)
+	_add_sphere(_visual, "Head", Vector3(0, 1.77, -0.01), Vector3(0.235, 0.285, 0.245), skin)
+	_add_capsule(_visual, "Hair", Vector3(0, 1.965, 0.025), Vector3(0.245, 0.14, 0.25), hair)
+	_add_sphere(_visual, "LeftEar", Vector3(-0.235, 1.78, -0.01), Vector3(0.045, 0.07, 0.035), skin)
+	_add_sphere(_visual, "RightEar", Vector3(0.235, 1.78, -0.01), Vector3(0.045, 0.07, 0.035), skin)
+	_add_box(_visual, "Nose", Vector3(0, 1.77, -0.245), Vector3(0.055, 0.1, 0.075), skin)
+	for x in [-0.095, 0.095]:
+		_add_box(_visual, "SunglassLens", Vector3(x, 1.82, -0.245), Vector3(0.145, 0.075, 0.025), lens)
+	_add_box(_visual, "SunglassBridge", Vector3(0, 1.82, -0.255), Vector3(0.05, 0.018, 0.02), metal)
 
-	_left_arm = _make_limb_pivot(_visual, "LeftArm", Vector3(-0.36, 1.43, 0), skin, jacket, false)
-	_right_arm = _make_limb_pivot(_visual, "RightArm", Vector3(0.36, 1.43, 0), skin, jacket, false)
+	_left_arm = _make_limb_pivot(_visual, "LeftArm", Vector3(-0.34, 1.45, 0), jacket, skin, false)
+	_right_arm = _make_limb_pivot(_visual, "RightArm", Vector3(0.34, 1.45, 0), jacket, skin, false)
 	_left_leg = _make_limb_pivot(_visual, "LeftLeg", Vector3(-0.16, 0.88, 0), pants, shoe, true)
 	_right_leg = _make_limb_pivot(_visual, "RightLeg", Vector3(0.16, 0.88, 0), pants, shoe, true)
 	_weapon_mount = Node3D.new()
@@ -141,13 +152,13 @@ func _make_limb_pivot(parent: Node3D, limb_name: String, position_value: Vector3
 	pivot.name = limb_name
 	pivot.position = position_value
 	parent.add_child(pivot)
-	var length: float = 0.76 if leg else 0.65
-	_add_capsule(pivot, "Upper", Vector3(0, -length * 0.36, 0), Vector3(0.16, length * 0.62, 0.16), primary)
-	_add_capsule(pivot, "Lower", Vector3(0, -length * 0.78, -0.015), Vector3(0.13, length * 0.42, 0.13), end_material if leg else primary)
+	var length: float = 0.78 if leg else 0.67
+	_add_capsule(pivot, "Upper", Vector3(0, -length * 0.36, 0), Vector3(0.135 if leg else 0.11, length * 0.62, 0.14 if leg else 0.11), primary)
+	_add_capsule(pivot, "Lower", Vector3(0, -length * 0.78, -0.015), Vector3(0.115 if leg else 0.095, length * 0.42, 0.12 if leg else 0.095), primary)
 	if leg:
-		_add_box(pivot, "Shoe", Vector3(0, -length, -0.11), Vector3(0.18, 0.12, 0.32), end_material)
+		_add_box(pivot, "Shoe", Vector3(0, -length, -0.12), Vector3(0.18, 0.12, 0.34), end_material)
 	else:
-		_add_sphere(pivot, "Hand", Vector3(0, -length, 0), Vector3.ONE * 0.13, end_material)
+		_add_sphere(pivot, "Hand", Vector3(0, -length, 0), Vector3(0.105, 0.13, 0.095), end_material)
 	return pivot
 
 
@@ -210,5 +221,20 @@ func _add_sphere(parent: Node3D, node_name: String, pos: Vector3, size: Vector3,
 	mesh_node.mesh = mesh
 	mesh_node.position = pos
 	mesh_node.scale = size
+	parent.add_child(mesh_node)
+	return mesh_node
+
+
+func _add_cylinder(parent: Node3D, node_name: String, pos: Vector3, radius: float, height: float, material: Material) -> MeshInstance3D:
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius * 0.94
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 14
+	mesh.material = material
+	mesh_node.mesh = mesh
+	mesh_node.position = pos
 	parent.add_child(mesh_node)
 	return mesh_node

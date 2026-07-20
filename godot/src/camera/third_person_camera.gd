@@ -1,18 +1,18 @@
 class_name ThirdPersonCamera
 extends Node3D
 
-@export var follow_response := 12.0
-@export var on_foot_distance := 7.8
-@export var driving_distance := 10.5
+@export var follow_response := 10.5
+@export var on_foot_distance := 6.5
+@export var driving_distance := 8.8
 @export var mouse_sensitivity := 0.0028
 
 var target: Node3D
 var target_height := 1.45
 var driving_mode := false
 var aiming_mode := false
-var yaw := 0.0
-var pitch := -0.28
-var _distance := 7.8
+var yaw := -0.72
+var pitch := -0.22
+var _distance := 6.5
 var _pivot: Node3D
 var _spring: SpringArm3D
 var camera: Camera3D
@@ -32,7 +32,9 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.name = "GameplayCamera"
 	camera.current = true
-	camera.fov = 68.0
+	camera.fov = 64.0
+	camera.near = 0.08
+	camera.far = 420.0
 	_spring.add_child(camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -43,9 +45,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = clamp(pitch - event.relative.y * mouse_sensitivity, -1.05, 0.24)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_distance = max(_distance - 0.65, 4.5)
+			_distance = max(_distance - 0.55, 4.2)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_distance = min(_distance + 0.65, 13.5)
+			_distance = min(_distance + 0.55, 11.5)
 	if event.is_action_pressed("pause_cursor"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 
@@ -63,7 +65,7 @@ func _physics_process(delta: float) -> void:
 		target_distance = _distance
 	_distance = lerp(_distance, target_distance, 1.0 - exp(-4.0 * delta))
 	_spring.spring_length = _distance
-	var target_fov := 58.0 if aiming_mode else (74.0 if driving_mode else 68.0)
+	var target_fov := 56.0 if aiming_mode else (69.0 if driving_mode else 64.0)
 	camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-5.0 * delta))
 	camera.position.x = lerp(camera.position.x, 0.72 if aiming_mode else 0.0, 1.0 - exp(-8.0 * delta))
 

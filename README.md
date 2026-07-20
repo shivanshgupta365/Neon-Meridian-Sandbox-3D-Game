@@ -6,8 +6,11 @@ slice delivery gates, not the complete 3 km city or 24-mission campaign.
 
 ## Current Milestone
 
-- Original neon-coastal benchmark district with roads, sidewalks, beach, skyline,
-  Art Deco buildings, palms, lighting, and a dynamic day/night cycle.
+- Neon-coastal benchmark district rebuilt with shared 1K CC0 PBR surfaces,
+  layered Art Deco facades, reflective glazing, detailed urban props, shader
+  water, shoreline treatment, reflection probes, and distant skyline LODs.
+- Forward+ presentation pass with four-split soft shadows, SSAO, SSIL, filmic
+  tonemapping, restrained glow, atmospheric depth, and a paced day/night cycle.
 - Custom Rook benchmark character with camera-relative movement.
 - Spring-arm third-person camera with independent orbit and zoom.
 - Custom four-probe `RigidBody3D` arcade vehicle controller.

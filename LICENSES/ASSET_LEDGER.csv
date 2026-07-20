@@ -4,3 +4,8 @@ rook_procedural,res://src/player/rook_controller.gd,Neon Meridian project,Origin
 neon_sedan,res://assets/models/neon_sedan.glb,Neon Meridian project,Original,2026-07-20,610f5f5efbc1ea78aecba9759c68abfa8b2e3ae364a41e9bd89ac20a9ea3439b,Blender-authored PBR model with editable source,Driveable benchmark vehicle
 meridian_sidearm,res://assets/models/meridian_sidearm.glb,Neon Meridian project,Original,2026-07-20,8df0511b24e51097c33186cc6766683d8dd1deaa4900bfa35d9faa74011f952f,Blender-authored PBR model with editable source,Player benchmark sidearm
 godot_engine,https://godotengine.org/,Godot Engine contributors,MIT,2026-07-20,n/a,Unmodified engine runtime,Game engine
+polyhaven_asphalt_02,https://polyhaven.com/a/asphalt_02,Poly Haven,CC0,2026-07-20,fa19772d4817754c3efab708c651f5a8,1K JPG diffuse normal and ARM maps,Neon Strand roads
+polyhaven_concrete_floor_02,https://polyhaven.com/a/concrete_floor_02,Poly Haven,CC0,2026-07-20,1cfee53d2f82fa59726ab7ae6a2e8c09,1K JPG diffuse normal and ARM maps,Sidewalks curbs and urban hardscape
+polyhaven_coast_sand_01,https://polyhaven.com/a/coast_sand_01,Poly Haven,CC0,2026-07-20,a1e243fc8635806381505c7dc44b192a,1K JPG diffuse normal and ARM maps,Neon Strand beach
+polyhaven_white_plaster_02,https://polyhaven.com/a/white_plaster_02,Poly Haven,CC0,2026-07-20,7b10c2686bcfd76d1f309a20fd06b57e,1K JPG diffuse normal and ARM maps,Art Deco facades
+kenney_commercial_skyline_lods,https://kenney.nl/assets/city-kit-commercial,Kenney,CC0,2026-07-20,d8339bbb75944ff91d1ec9a70ec6dead71bd98b94a42d3dd0fc1f3b107ddbe85,Six selected GLBs isolated as distant-only LOD skyline proxies,Far Meridian Centro skyline

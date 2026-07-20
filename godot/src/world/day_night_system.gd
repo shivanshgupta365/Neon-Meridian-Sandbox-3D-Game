@@ -1,10 +1,11 @@
 class_name DayNightSystem
 extends Node
 
-@export var minutes_per_real_second := 2.0
-var minutes := 17.0 * 60.0 + 25.0
+@export var minutes_per_real_second := 0.35
+var minutes := 16.0 * 60.0 + 35.0
 var environment: Environment
 var sun: DirectionalLight3D
+var moon: DirectionalLight3D
 var sky_material: ProceduralSkyMaterial
 
 
@@ -14,16 +15,36 @@ func setup(world_root: Node3D) -> void:
 	environment = Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.78
-	environment.ambient_light_sky_contribution = 0.82
+	environment.ambient_light_energy = 0.68
+	environment.ambient_light_sky_contribution = 0.76
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 1.18
+	environment.tonemap_white = 2.35
 	environment.fog_enabled = true
-	environment.fog_density = 0.0035
-	environment.fog_sky_affect = 0.55
+	environment.fog_density = 0.00145
+	environment.fog_height = 3.0
+	environment.fog_height_density = 0.0075
+	environment.fog_sky_affect = 0.28
 	environment.glow_enabled = true
+	environment.glow_intensity = 0.92
+	environment.glow_strength = 0.82
+	environment.glow_bloom = 0.09
+	environment.ssao_enabled = true
+	environment.ssao_radius = 1.7
+	environment.ssao_intensity = 1.45
+	environment.ssao_power = 1.25
+	environment.ssil_enabled = true
+	environment.ssil_radius = 3.6
+	environment.ssil_intensity = 0.72
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.02
+	environment.adjustment_contrast = 1.04
+	environment.adjustment_saturation = 1.08
 	var sky := Sky.new()
 	sky_material = ProceduralSkyMaterial.new()
+	sky_material.sun_angle_max = 12.0
+	sky_material.sun_curve = 0.08
 	sky.sky_material = sky_material
 	environment.sky = sky
 	world_environment.environment = environment
@@ -32,9 +53,22 @@ func setup(world_root: Node3D) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 230.0
-	sun.light_angular_distance = 0.8
+	sun.directional_shadow_max_distance = 180.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_split_1 = 0.08
+	sun.directional_shadow_split_2 = 0.22
+	sun.directional_shadow_split_3 = 0.48
+	sun.light_angular_distance = 0.62
+	sun.shadow_blur = 1.35
+	sun.shadow_bias = 0.035
+	sun.shadow_normal_bias = 0.7
 	world_root.add_child(sun)
+	moon = DirectionalLight3D.new()
+	moon.name = "MoonFill"
+	moon.light_color = Color("7fa7d8")
+	moon.light_energy = 0.0
+	moon.shadow_enabled = false
+	world_root.add_child(moon)
 	_apply_environment()
 
 
@@ -61,20 +95,22 @@ func phase_name() -> String:
 
 
 func _apply_environment() -> void:
-	if not environment or not sun:
+	if not environment or not sun or not moon:
 		return
 	var hour: float = minutes / 60.0
 	var sun_height: float = sin((hour - 6.0) / 24.0 * TAU)
 	var daylight: float = smoothstep(-0.12, 0.32, sun_height)
 	var sunset: float = clampf(1.0 - absf(hour - 18.5) / 2.2, 0.0, 1.0)
 	sun.rotation_degrees = Vector3(-sun_height * 72.0 - 8.0, hour * 15.0 - 110.0, 0.0)
-	sun.light_energy = lerp(0.06, 1.15, daylight)
-	sun.light_color = Color("ff9a68").lerp(Color("fff1d1"), daylight)
-	environment.ambient_light_energy = lerp(0.46, 0.86, daylight)
-	environment.fog_light_color = Color("172449").lerp(Color("d8c3af"), daylight).lerp(Color("ff7e72"), sunset * 0.35)
-	sky_material.sky_top_color = Color("071329").lerp(Color("4d88b5"), daylight)
-	sky_material.sky_horizon_color = Color("2d1b46").lerp(Color("b8d3dc"), daylight).lerp(Color("f46f76"), sunset * 0.62)
-	sky_material.ground_bottom_color = Color("07101f").lerp(Color("3e525a"), daylight)
-	sky_material.ground_horizon_color = sky_material.sky_horizon_color.darkened(0.25)
-	var night := daylight < 0.25
+	sun.light_energy = lerp(0.025, 1.38, daylight)
+	sun.light_color = Color("ff875f").lerp(Color("fff2d3"), smoothstep(0.18, 0.78, daylight))
+	moon.rotation_degrees = Vector3(38.0, sun.rotation_degrees.y + 180.0, 0.0)
+	moon.light_energy = lerp(0.3, 0.0, daylight)
+	environment.ambient_light_energy = lerp(0.42, 0.8, daylight)
+	environment.fog_light_color = Color("111b37").lerp(Color("b9ccd0"), daylight).lerp(Color("e9736b"), sunset * 0.28)
+	sky_material.sky_top_color = Color("040c1c").lerp(Color("2b78b8"), daylight)
+	sky_material.sky_horizon_color = Color("251638").lerp(Color("8fc5d0"), daylight).lerp(Color("ef6d68"), sunset * 0.58)
+	sky_material.ground_bottom_color = Color("030812").lerp(Color("35494c"), daylight)
+	sky_material.ground_horizon_color = sky_material.sky_horizon_color.darkened(0.32)
+	var night := daylight < 0.62
 	get_tree().call_group("night_lights", "set_night_enabled", night)
