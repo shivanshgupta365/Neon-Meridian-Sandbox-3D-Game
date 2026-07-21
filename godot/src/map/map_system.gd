@@ -16,6 +16,8 @@ var map_open := false
 var minimap: MeridianMapView
 var full_map: MeridianMapView
 var _overlay: Control
+var _active_target: Node3D
+var _active_target_provider: Callable
 
 
 func setup(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:
@@ -35,8 +37,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif map_open and event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			full_map.world_range = maxf(full_map.world_range - FULL_MAP_ZOOM_STEP, FULL_MAP_MIN_WORLD_RANGE)
+			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			full_map.world_range = minf(full_map.world_range + FULL_MAP_ZOOM_STEP, FULL_MAP_MAX_WORLD_RANGE)
+			get_viewport().set_input_as_handled()
+
+
+func set_active_target(target: Node3D) -> void:
+	_active_target = target
+	_active_target_provider = Callable()
+
+
+func set_active_target_provider(provider: Callable) -> void:
+	_active_target_provider = provider
+
+
+func _get_active_map_target() -> Node3D:
+	if _active_target_provider.is_valid():
+		var provided_target: Variant = _active_target_provider.call()
+		if provided_target is Node3D and is_instance_valid(provided_target):
+			return provided_target
+	if is_instance_valid(_active_target):
+		return _active_target
+	# Main owns this value; read it opportunistically so map tracking stays correct without coupling setup to main.
+	var current_vehicle: Variant = get_parent().get("current_vehicle")
+	if current_vehicle is Node3D and is_instance_valid(current_vehicle) and current_vehicle.get("player_controlled"):
+		return current_vehicle
+	return minimap.player if is_instance_valid(minimap) else null
 
 
 func set_map_open(active: bool) -> void:
@@ -70,6 +97,7 @@ func _build_minimap(player: RookController, mission: MissionSystem, wanted: Want
 	minimap.heading_up = true
 	minimap.world_range = MINIMAP_WORLD_RANGE
 	minimap.setup(player, mission, wanted, interactions)
+	minimap.set_target_provider(_get_active_map_target)
 	panel.add_child(minimap)
 
 
@@ -98,6 +126,7 @@ func _build_full_map(player: RookController, mission: MissionSystem, wanted: Wan
 	full_map.show_labels = true
 	full_map.world_range = FULL_MAP_DEFAULT_WORLD_RANGE
 	full_map.setup(player, mission, wanted, interactions)
+	full_map.set_target_provider(_get_active_map_target)
 	_overlay.add_child(full_map)
 	var hint := Label.new()
 	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

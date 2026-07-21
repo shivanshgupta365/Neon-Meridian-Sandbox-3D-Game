@@ -72,8 +72,8 @@ def build():
     glass = material("BlueGlass", (0.025, 0.16, 0.25), 0.25, 0.08)
     chrome = material("BrushedChrome", (0.52, 0.6, 0.68), 0.85, 0.14)
     rubber = material("RoadRubber", (0.006, 0.007, 0.01), 0.0, 0.92)
-    headlight = material("WarmHeadlight", (0.95, 0.73, 0.3), 0.0, 0.18, ((1.0, 0.76, 0.36), 5.0))
-    tail = material("TailGlow", (0.6, 0.005, 0.025), 0.0, 0.2, ((1.0, 0.01, 0.04), 4.0))
+    headlight = material("WarmHeadlight", (0.95, 0.73, 0.3), 0.0, 0.18, ((1.0, 0.76, 0.36), 1.6))
+    tail = material("TailGlow", (0.6, 0.005, 0.025), 0.0, 0.2, ((1.0, 0.01, 0.04), 2.4))
 
     root = bpy.data.objects.new("NeonSedanVisualMinusZForward", None)
     bpy.context.collection.objects.link(root)

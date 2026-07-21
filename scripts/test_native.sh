@@ -24,8 +24,10 @@ run_checked --headless --path "$PROJECT_DIR" --quit-after 180
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_direction.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_pedestrian_facing.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_runtime_controls.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_camera_map_behaviors.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_day_night_modes.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_map_geometry.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_traffic_system.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_vehicle_interaction_registry.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_benchmark_gate.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_vertical_slice.gd

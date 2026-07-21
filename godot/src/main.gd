@@ -16,6 +16,8 @@ var map_system: MapSystem
 var save_system: SaveSystem
 var current_vehicle: ArcadeVehicle
 
+const MAX_EXIT_SPEED := 3.0
+
 
 func _ready() -> void:
 	_configure_input_map()
@@ -35,18 +37,21 @@ func _ready() -> void:
 	pedestrians.setup(self, player)
 
 	vehicle = ArcadeVehicle.new()
-	vehicle.position = Vector3(-48.0, 1.2, 10.0)
+	# Keep the first enterable sedan in a marked bay, not in the opening camera lane.
+	vehicle.position = Vector3(-56.0, 0.0, 34.0)
 	vehicle.rotation.y = 0.0
 	add_child(vehicle)
 
 	traffic = TrafficSystem.new()
 	add_child(traffic)
 	traffic.setup(self, player, pedestrians)
+	traffic.register_enterable_vehicle(vehicle)
 
 	camera_rig = ThirdPersonCamera.new()
 	add_child(camera_rig)
 	player.camera_rig = camera_rig
 	camera_rig.set_target(player, 1.48, false)
+	camera_rig.recenter_to_target_forward(player)
 
 	combat = CombatSystem.new()
 	add_child(combat)
@@ -67,6 +72,7 @@ func _ready() -> void:
 	map_system = MapSystem.new()
 	add_child(map_system)
 	map_system.setup(player, missions, wanted, interactions)
+	_bind_map_active_actor_provider()
 
 	hud = GameHUD.new()
 	add_child(hud)
@@ -101,26 +107,39 @@ func _enter_vehicle(target_vehicle: ArcadeVehicle) -> void:
 	combat.set_enabled(false)
 	target_vehicle.set_player_controlled(true)
 	camera_rig.set_target(target_vehicle, 1.15, true)
+	_recenter_camera()
 	hud.vehicle = target_vehicle
 
 
-func _exit_vehicle() -> void:
-	current_vehicle.set_player_controlled(false)
-	player.global_position = current_vehicle.exit_position()
-	player.rotation.y = current_vehicle.rotation.y
+func _exit_vehicle() -> bool:
+	if not is_instance_valid(current_vehicle):
+		return false
+	if current_vehicle.linear_velocity.length() > MAX_EXIT_SPEED:
+		if is_instance_valid(hud):
+			hud.show_notification("SLOW DOWN BEFORE EXITING")
+		return false
+	var exiting_vehicle := current_vehicle
+	exiting_vehicle.set_player_controlled(false)
+	exiting_vehicle.linear_velocity = Vector3.ZERO
+	exiting_vehicle.angular_velocity = Vector3.ZERO
+	exiting_vehicle.sleeping = true
+	player.global_position = exiting_vehicle.exit_position()
+	player.rotation.y = exiting_vehicle.rotation.y
 	player.set_control_active(true)
 	combat.set_enabled(true)
 	camera_rig.set_target(player, 1.48, false)
+	_recenter_camera()
 	current_vehicle = null
 	hud.vehicle = vehicle
+	return true
 
 
 func _nearest_enterable_vehicle() -> ArcadeVehicle:
-	var candidates: Array[ArcadeVehicle] = [vehicle]
-	candidates.append_array(traffic.get_vehicles())
 	var nearest: ArcadeVehicle
 	var nearest_distance := 4.2
-	for candidate in candidates:
+	for candidate in traffic.get_enterable_vehicles():
+		if candidate.player_controlled:
+			continue
 		var distance := player.global_position.distance_to(candidate.global_position)
 		if distance < nearest_distance:
 			nearest = candidate
@@ -130,6 +149,20 @@ func _nearest_enterable_vehicle() -> ArcadeVehicle:
 
 func _get_current_vehicle() -> ArcadeVehicle:
 	return current_vehicle
+
+
+func _get_active_actor() -> Node3D:
+	if is_instance_valid(current_vehicle) and current_vehicle.player_controlled:
+		return current_vehicle
+	return player
+
+
+func _bind_map_active_actor_provider() -> void:
+	map_system.set_active_target_provider(Callable(self, "_get_active_actor"))
+
+
+func _recenter_camera() -> void:
+	camera_rig.recenter_to_target_forward()
 
 
 func _configure_input_map() -> void:

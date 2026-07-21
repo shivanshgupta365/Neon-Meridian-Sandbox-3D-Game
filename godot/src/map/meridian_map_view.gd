@@ -15,6 +15,7 @@ var interactions: WorldInteractionSystem
 var heading_up := true
 var world_range := 70.0
 var show_labels := false
+var _target_provider: Callable
 
 
 func setup(player_value: RookController, mission_value: MissionSystem, wanted_value: WantedSystem, interaction_value: WorldInteractionSystem) -> void:
@@ -26,13 +27,17 @@ func setup(player_value: RookController, mission_value: MissionSystem, wanted_va
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+func set_target_provider(provider: Callable) -> void:
+	_target_provider = provider
+
+
 func _process(_delta: float) -> void:
 	queue_redraw()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.025, 0.055, 0.94), true)
-	if not is_instance_valid(player):
+	if not is_instance_valid(_map_target()):
 		_draw_frame()
 		return
 	_draw_district_blocks()
@@ -129,9 +134,10 @@ func _draw_district_block(from: Vector3, to: Vector3, color: Color) -> void:
 
 
 func _draw_player() -> void:
-	var raw_center := size * 0.5 if heading_up else _world_to_map(player.global_position)
+	var map_target := _map_target()
+	var raw_center := size * 0.5 if heading_up else _world_to_map(map_target.global_position)
 	var center := _clamp_point_to_map(raw_center, PLAYER_MARKER_EXTENT)
-	var direction := Vector2(0, -1) if heading_up else Vector2(-sin(player.rotation.y), -cos(player.rotation.y))
+	var direction := Vector2(0, -1) if heading_up else Vector2(-sin(map_target.rotation.y), -cos(map_target.rotation.y))
 	var side := Vector2(-direction.y, direction.x)
 	var triangle := PackedVector2Array([center + direction * 8.0, center - direction * 5.0 + side * 5.0, center - direction * 5.0 - side * 5.0])
 	draw_colored_polygon(triangle, Color.WHITE)
@@ -189,9 +195,18 @@ func _clamp_point_to_map(point: Vector2, margin: float) -> Vector2:
 
 
 func _world_to_map(world_position: Vector3) -> Vector2:
-	var center_world := player.global_position if heading_up else Vector3.ZERO
+	var map_target := _map_target()
+	var center_world := map_target.global_position if heading_up else Vector3.ZERO
 	var relative := Vector2(world_position.x - center_world.x, world_position.z - center_world.z)
 	if heading_up:
-		relative = relative.rotated(player.rotation.y)
+		relative = relative.rotated(map_target.rotation.y)
 	var scale_value := minf(size.x, size.y) * 0.5 / world_range
 	return size * 0.5 + relative * scale_value
+
+
+func _map_target() -> Node3D:
+	if _target_provider.is_valid():
+		var provided_target: Variant = _target_provider.call()
+		if provided_target is Node3D and is_instance_valid(provided_target):
+			return provided_target
+	return player

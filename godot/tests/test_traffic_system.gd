@@ -43,6 +43,7 @@ func _run() -> void:
 		var moved := trip.car.global_position.distance_to(start)
 		_assert_true(moved > 2.0, "Traffic car advances along its trip moved=%.2f" % moved)
 		_assert_true(absf(trip.car.global_position.x) < 112.0 and absf(trip.car.global_position.z) < 112.0, "Traffic car remains inside road boundary")
+		_assert_true(absf(trip.car.global_position.y) < 0.15, "Traffic car remains planted on the road y=%.3f" % trip.car.global_position.y)
 		var vertical_range: float = maximum_heights[car_id] - minimum_heights[car_id]
 		_assert_true(vertical_range < 0.14, "Traffic suspension does not hop on level roads vertical_range=%.3f" % vertical_range)
 		_assert_true(maximum_tilts[car_id] < 0.1, "Traffic chassis remains level max_tilt=%.3f" % maximum_tilts[car_id])

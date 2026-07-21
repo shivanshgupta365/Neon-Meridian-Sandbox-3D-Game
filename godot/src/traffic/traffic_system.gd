@@ -1,6 +1,10 @@
 class_name TrafficSystem
 extends Node
 
+const ENTERABLE_VEHICLE_GROUP := &"enterable_vehicle"
+const SPAWN_OCCUPANCY_RADIUS := 6.0
+const RECOVERY_HEIGHT := 0.0
+
 class TrafficTrip extends RefCounted:
 	var car: ArcadeVehicle
 	var path: PackedStringArray
@@ -43,7 +47,24 @@ func get_vehicles() -> Array[ArcadeVehicle]:
 	return vehicles
 
 
+func get_enterable_vehicles() -> Array[ArcadeVehicle]:
+	var vehicles: Array[ArcadeVehicle] = []
+	if not is_instance_valid(world_root):
+		return vehicles
+	for node in world_root.get_tree().get_nodes_in_group(ENTERABLE_VEHICLE_GROUP):
+		var car := node as ArcadeVehicle
+		if is_instance_valid(car):
+			vehicles.append(car)
+	return vehicles
+
+
+func register_enterable_vehicle(car: ArcadeVehicle) -> void:
+	if is_instance_valid(car) and not car.is_in_group(ENTERABLE_VEHICLE_GROUP):
+		car.add_to_group(ENTERABLE_VEHICLE_GROUP)
+
+
 func release_vehicle(car: ArcadeVehicle) -> void:
+	register_enterable_vehicle(car)
 	for trip in trips.duplicate():
 		if trip.car == car:
 			trips.erase(trip)
@@ -90,11 +111,7 @@ func _update_trip(trip: TrafficTrip, delta: float) -> void:
 		trip.stuck_time = maxf(trip.stuck_time - delta * 2.0, 0.0)
 	trip.last_position = trip.car.global_position
 	if trip.stuck_time > 6.0:
-		trip.car.global_position = target + Vector3.UP * 0.8
-		trip.car.linear_velocity = Vector3.ZERO
-		trip.car.angular_velocity = Vector3.ZERO
-		trip.path_index = mini(trip.path_index + 1, trip.path.size() - 1)
-		trip.stuck_time = 0.0
+		_recover_trip(trip)
 
 
 func _obstacle_distance(trip: TrafficTrip) -> float:
@@ -112,10 +129,11 @@ func _obstacle_distance(trip: TrafficTrip) -> float:
 			var pedestrian_distance := to_pedestrian.length()
 			if pedestrian_distance < 9.0 and pedestrian_distance > 0.01 and to_pedestrian.normalized().dot(forward) > 0.72:
 				nearest = minf(nearest, pedestrian_distance)
-	for other_trip in trips:
-		if other_trip == trip or not is_instance_valid(other_trip.car):
+	for other_car in get_enterable_vehicles():
+		if other_car == car:
 			continue
-		var to_other := other_trip.car.global_position - car.global_position
+		var to_other := other_car.global_position - car.global_position
+		to_other.y = 0.0
 		var distance := to_other.length()
 		if distance < 14.0 and distance > 0.01 and to_other.normalized().dot(forward) > 0.76:
 			nearest = minf(nearest, distance)
@@ -136,8 +154,9 @@ func _spawn_trip(start_id: StringName, destination_id: StringName, color: Color,
 		return
 	var car := ArcadeVehicle.new()
 	car.name = "Traffic_%s" % start_id
-	car.position = graph.position_of(start_id) + Vector3.UP * 0.85
+	car.position = graph.position_of(start_id) + Vector3.UP * RECOVERY_HEIGHT
 	world_root.add_child(car)
+	register_enterable_vehicle(car)
 	car.set_body_color(color)
 	car.set_traffic_controlled(true)
 	var first_direction := graph.position_of(path[1]) - graph.position_of(path[0])
@@ -150,33 +169,73 @@ func _spawn_trip(start_id: StringName, destination_id: StringName, color: Color,
 	trips.append(trip)
 
 
-func _respawn_trip(trip: TrafficTrip) -> void:
-	var start_id := graph.spawn_nodes[_rng.randi_range(0, graph.spawn_nodes.size() - 1)]
-	var destination_id := graph.exit_nodes[_rng.randi_range(0, graph.exit_nodes.size() - 1)]
-	var path := graph.shortest_path(start_id, destination_id)
-	var attempts := 0
-	while path.size() < 2 and attempts < 8:
-		destination_id = graph.exit_nodes[_rng.randi_range(0, graph.exit_nodes.size() - 1)]
-		path = graph.shortest_path(start_id, destination_id)
-		attempts += 1
-	if path.size() < 2:
-		return
-	trip.path = path
-	trip.path_index = 1
-	trip.car.global_position = graph.position_of(start_id) + Vector3.UP * 0.85
+func _respawn_trip(trip: TrafficTrip) -> bool:
+	for _attempt in range(16):
+		var start_id := graph.spawn_nodes[_rng.randi_range(0, graph.spawn_nodes.size() - 1)]
+		var destination_id := graph.exit_nodes[_rng.randi_range(0, graph.exit_nodes.size() - 1)]
+		var path := graph.shortest_path(start_id, destination_id)
+		if path.size() < 2 or _spawn_position_occupied(graph.position_of(start_id), trip.car):
+			continue
+		trip.path = path
+		trip.path_index = 1
+		trip.car.global_position = graph.position_of(start_id) + Vector3.UP * RECOVERY_HEIGHT
+		trip.car.linear_velocity = Vector3.ZERO
+		trip.car.angular_velocity = Vector3.ZERO
+		trip.car.rotation.y = _path_yaw(path, 0)
+		trip.last_position = trip.car.global_position
+		return true
+	return false
+
+
+func _recover_trip(trip: TrafficTrip) -> void:
+	var recovery_index := mini(trip.path_index + 1, trip.path.size() - 1)
+	trip.path_index = recovery_index
+	trip.car.global_position = graph.position_of(trip.path[recovery_index]) + Vector3.UP * RECOVERY_HEIGHT
 	trip.car.linear_velocity = Vector3.ZERO
 	trip.car.angular_velocity = Vector3.ZERO
-	trip.car.rotation.y = AxisConventions.yaw_for_forward(graph.position_of(path[1]) - graph.position_of(path[0]))
+	trip.car.rotation.y = _path_yaw(trip.path, recovery_index)
 	trip.last_position = trip.car.global_position
+	trip.stuck_time = 0.0
+
+
+func _spawn_position_occupied(position: Vector3, ignored_car: ArcadeVehicle) -> bool:
+	for car in get_enterable_vehicles():
+		if car == ignored_car:
+			continue
+		var offset := car.global_position - position
+		offset.y = 0.0
+		if offset.length() < SPAWN_OCCUPANCY_RADIUS:
+			return true
+	if is_instance_valid(player):
+		var player_offset := player.global_position - position
+		player_offset.y = 0.0
+		if player_offset.length() < SPAWN_OCCUPANCY_RADIUS:
+			return true
+	if is_instance_valid(pedestrians):
+		for pedestrian in pedestrians.get_active_agents():
+			var pedestrian_offset := pedestrian.global_position - position
+			pedestrian_offset.y = 0.0
+			if pedestrian_offset.length() < SPAWN_OCCUPANCY_RADIUS:
+				return true
+	return false
+
+
+func _path_yaw(path: PackedStringArray, index: int) -> float:
+	var from_index := clampi(index, 0, path.size() - 1)
+	var to_index := mini(from_index + 1, path.size() - 1)
+	if to_index == from_index:
+		from_index = maxi(from_index - 1, 0)
+	return AxisConventions.yaw_for_forward(graph.position_of(path[to_index]) - graph.position_of(path[from_index]))
 
 
 func _build_benchmark_graph() -> void:
-	_add_corridor(&"ocean_n", [Vector3(-44.8, 0, 96), Vector3(-44.8, 0, 17), Vector3(-44.8, 0, -1), Vector3(-44.8, 0, -96)], true)
-	_add_corridor(&"ocean_s", [Vector3(-51.2, 0, -96), Vector3(-51.2, 0, -1), Vector3(-51.2, 0, 17), Vector3(-51.2, 0, 96)], true)
-	_add_corridor(&"meridian_n", [Vector3(21.2, 0, 96), Vector3(21.2, 0, 17), Vector3(21.2, 0, -1), Vector3(21.2, 0, -96)], true)
-	_add_corridor(&"meridian_s", [Vector3(14.8, 0, -96), Vector3(14.8, 0, -1), Vector3(14.8, 0, 17), Vector3(14.8, 0, 96)], true)
-	_add_corridor(&"east", [Vector3(-96, 0, 11.2), Vector3(-57, 0, 11.2), Vector3(-39, 0, 11.2), Vector3(7, 0, 11.2), Vector3(25, 0, 11.2), Vector3(96, 0, 11.2)], true)
-	_add_corridor(&"west", [Vector3(96, 0, 4.8), Vector3(27, 0, 4.8), Vector3(9, 0, 4.8), Vector3(-39, 0, 4.8), Vector3(-57, 0, 4.8), Vector3(-96, 0, 4.8)], true)
+	# Keep vehicle centers clear of the collision-backed curb edges at the intersections.
+	_add_corridor(&"ocean_n", [Vector3(-44.8, 0, 96), Vector3(-44.8, 0, 14), Vector3(-44.8, 0, 2), Vector3(-44.8, 0, -96)], true)
+	_add_corridor(&"ocean_s", [Vector3(-51.2, 0, -96), Vector3(-51.2, 0, 2), Vector3(-51.2, 0, 14), Vector3(-51.2, 0, 96)], true)
+	_add_corridor(&"meridian_n", [Vector3(21.2, 0, 96), Vector3(21.2, 0, 14), Vector3(21.2, 0, 2), Vector3(21.2, 0, -96)], true)
+	_add_corridor(&"meridian_s", [Vector3(14.8, 0, -96), Vector3(14.8, 0, 2), Vector3(14.8, 0, 14), Vector3(14.8, 0, 96)], true)
+	_add_corridor(&"east", [Vector3(-96, 0, 11.2), Vector3(-54, 0, 11.2), Vector3(-42, 0, 11.2), Vector3(5, 0, 11.2), Vector3(23, 0, 11.2), Vector3(96, 0, 11.2)], true)
+	_add_corridor(&"west", [Vector3(96, 0, 4.8), Vector3(24, 0, 4.8), Vector3(12, 0, 4.8), Vector3(-42, 0, 4.8), Vector3(-54, 0, 4.8), Vector3(-96, 0, 4.8)], true)
 
 	# Ocean Drive intersection turn connectors.
 	graph.add_edge(&"ocean_n_1", &"east_2")

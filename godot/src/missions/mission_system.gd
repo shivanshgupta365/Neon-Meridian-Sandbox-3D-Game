@@ -74,7 +74,7 @@ func title() -> String:
 func objective() -> String:
 	match stage:
 		0:
-			return "Reach the Mirage Club during the blackout."
+			return "Reach the Mirage Club to meet your contact."
 		1:
 			return "Collect the encrypted courier case at the Night Market."
 		2:

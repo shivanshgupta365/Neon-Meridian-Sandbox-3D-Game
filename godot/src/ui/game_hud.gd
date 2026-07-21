@@ -24,6 +24,7 @@ var wanted_label: Label
 var money_label: Label
 var notification_label: Label
 var _notification_time := 0.0
+var show_debug_telemetry := false
 
 
 func setup(player_value: RookController, vehicle_value: ArcadeVehicle, day_night_value: DayNightSystem, camera_value: ThirdPersonCamera, combat_value: CombatSystem, pedestrian_value: PedestrianSystem) -> void:
@@ -58,7 +59,9 @@ func _process(_delta: float) -> void:
 	_notification_time = maxf(_notification_time - _delta, 0.0)
 	notification_label.visible = _notification_time > 0.0
 	var target_position := vehicle.global_position if driving else player.global_position
-	debug_label.text = "POSITION  %6.1f  %5.1f  %6.1f\nFORWARD AXIS  -Z  //  NPC %02d\nPHYSICS  60 HZ / JOLT" % [target_position.x, target_position.y, target_position.z, pedestrians.get_active_agents().size()]
+	debug_label.visible = show_debug_telemetry
+	if show_debug_telemetry:
+		debug_label.text = "POSITION  %6.1f  %5.1f  %6.1f\nFORWARD AXIS  -Z  //  NPC %02d\nPHYSICS  60 HZ / JOLT" % [target_position.x, target_position.y, target_position.z, pedestrians.get_active_agents().size()]
 	if driving:
 		prompt_label.text = "E  EXIT VEHICLE"
 	else:
@@ -115,7 +118,7 @@ func _build_ui() -> void:
 	mission_title_label = _label("MISSION 01  //  BLACKOUT ARRIVAL", 15, Color("ffcf70"))
 	mission_title_label.position = Vector2(18, 13)
 	mission_panel.add_child(mission_title_label)
-	objective_label = _label("Reach the Mirage Club during the blackout.", 16, Color("edf3fa"))
+	objective_label = _label("Reach the Mirage Club to meet your contact.", 16, Color("edf3fa"))
 	objective_label.position = Vector2(18, 44)
 	objective_label.size = Vector2(394, 40)
 	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -175,6 +178,7 @@ func _build_ui() -> void:
 	debug_label.position = Vector2(-260, -116)
 	debug_label.size = Vector2(232, 88)
 	debug_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	debug_label.visible = false
 	add_child(debug_label)
 
 

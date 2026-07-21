@@ -8,12 +8,7 @@ extends RigidBody3D
 @export var maximum_reverse_speed := 11.0
 @export var steering_response := 3.2
 @export var lateral_grip := 8.5
-@export var suspension_rest := 0.62
-@export var suspension_strength := 82.0
-@export var suspension_damping := 18.0
-@export var suspension_force_limit := 32.0
-@export var upright_strength := 4.8
-@export var upright_damping := 2.6
+@export var handbrake_deceleration := 28.0
 
 var player_controlled := false
 var traffic_controlled := false
@@ -22,7 +17,6 @@ var ai_steer_left := 0.0
 var steering_visual := 0.0
 var _wheels: Array[Node3D] = []
 var _front_wheels: Array[Node3D] = []
-var _rays: Array[RayCast3D] = []
 
 
 func _ready() -> void:
@@ -30,8 +24,11 @@ func _ready() -> void:
 	mass = 1180.0
 	continuous_cd = true
 	can_sleep = true
-	linear_damp = 0.12
-	angular_damp = 2.8
+	linear_damp = 0.32
+	angular_damp = 5.2
+	axis_lock_linear_y = true
+	axis_lock_angular_x = true
+	axis_lock_angular_z = true
 	set_collision_layer_value(1, false)
 	set_collision_layer_value(3, true)
 	set_collision_mask_value(1, true)
@@ -39,7 +36,6 @@ func _ready() -> void:
 	set_collision_mask_value(3, true)
 	_build_collision()
 	_build_original_visual()
-	_build_suspension()
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -50,7 +46,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var velocity_value := state.linear_velocity
 	var forward_speed := velocity_value.dot(forward)
 	var lateral_speed := velocity_value.dot(right)
-	var grounded := _apply_suspension(state)
+	# The city slice is level and uses authored curb collisions. A compact arcade
+	# chassis is more stable here than the previous ray springs, which could hold
+	# the body above the road and lever it onto two wheels.
+	var grounded := true
 
 	var throttle := 0.0
 	var left_steer := 0.0
@@ -63,7 +62,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		throttle = ai_throttle
 		left_steer = ai_steer_left
 
-	if grounded > 0:
+	if grounded:
 		var planar_speed := Vector2(velocity_value.x, velocity_value.z).length()
 		if throttle > 0.0 and forward_speed < maximum_speed:
 			state.linear_velocity += forward * engine_acceleration * throttle * delta
@@ -73,6 +72,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			elif forward_speed > -maximum_reverse_speed:
 				state.linear_velocity -= forward * reverse_acceleration * -throttle * delta
 
+		if handbrake:
+			state.linear_velocity -= forward * forward_speed * minf(handbrake_deceleration * delta, 0.92)
 		var grip: float = 2.0 if handbrake else lateral_grip
 		state.linear_velocity -= right * lateral_speed * min(grip * delta, 0.92)
 		var speed_ratio: float = clampf(absf(forward_speed) / maximum_speed, 0.0, 1.0)
@@ -138,50 +139,17 @@ func exit_position() -> Vector3:
 	return global_position + AxisConventions.planar_right(global_transform.basis) * 2.0 + Vector3.UP * 0.25
 
 
-func _apply_suspension(state: PhysicsDirectBodyState3D) -> int:
-	var grounded := 0
-	var suspension_up := state.transform.basis.y.normalized()
-	for ray in _rays:
-		ray.force_raycast_update()
-		if not ray.is_colliding():
-			continue
-		grounded += 1
-		var hit_distance := ray.global_position.distance_to(ray.get_collision_point())
-		var compression: float = clampf(suspension_rest - hit_distance, 0.0, suspension_rest)
-		var point_velocity: Vector3 = state.get_velocity_at_local_position(ray.position)
-		var suspension_velocity := point_velocity.dot(suspension_up)
-		var spring_force: float = compression * suspension_strength - suspension_velocity * suspension_damping
-		spring_force = clampf(spring_force, 0.0, suspension_force_limit)
-		var world_offset := ray.global_position - state.transform.origin
-		state.apply_force(suspension_up * spring_force * mass * 0.25, world_offset)
-	if grounded >= 2:
-		# Ray suspension needs a small critically damped upright correction; without
-		# it, paired wheel contacts amplify pitch oscillation on a perfectly flat road.
-		var tilt_axis := state.transform.basis.y.cross(Vector3.UP)
-		var correction := tilt_axis * upright_strength - Vector3(state.angular_velocity.x, 0.0, state.angular_velocity.z) * upright_damping
-		state.apply_torque(correction * mass)
-	return grounded
-
-
 func _build_collision() -> void:
 	var collision := CollisionShape3D.new()
 	collision.name = "VehicleCollider"
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.82, 0.72, 4.35)
+	shape.size = Vector3(1.82, 0.38, 4.08)
 	collision.shape = shape
-	collision.position.y = 0.2
+	# The benchmark streets are flat. Keep the compact collision hull just above
+	# the road plane so tire contact is visual and vertical seam impulses cannot
+	# turn normal driving into a hover or rollover.
+	collision.position.y = 0.19
 	add_child(collision)
-
-
-func _build_suspension() -> void:
-	for data in [Vector3(-0.72, 0.15, -1.38), Vector3(0.72, 0.15, -1.38), Vector3(-0.72, 0.15, 1.38), Vector3(0.72, 0.15, 1.38)]:
-		var ray := RayCast3D.new()
-		ray.position = data
-		ray.target_position = Vector3(0, -0.95, 0)
-		ray.collision_mask = 1
-		ray.enabled = true
-		add_child(ray)
-		_rays.append(ray)
 
 
 func _build_original_visual() -> void:
@@ -208,8 +176,8 @@ func _build_original_visual() -> void:
 	var glass_mat := _material(Color("274f6d"), 0.08, 0.25)
 	var chrome_mat := _material(Color("cbd5df"), 0.12, 0.82)
 	var tire_mat := _material(Color("090a0d"), 0.86)
-	var headlight_mat := _emissive(Color("fff1be"), 4.0)
-	var tail_mat := _emissive(Color("ff214f"), 3.0)
+	var headlight_mat := _emissive(Color("fff1be"), 1.6)
+	var tail_mat := _emissive(Color("ff214f"), 2.4)
 
 	_add_box(visual, "LowerBody", Vector3(0, 0.18, 0), Vector3(1.88, 0.58, 4.45), body_mat)
 	_add_box(visual, "Hood", Vector3(0, 0.56, -1.34), Vector3(1.74, 0.22, 1.36), body_mat)

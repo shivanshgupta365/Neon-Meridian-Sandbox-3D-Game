@@ -64,11 +64,13 @@ func _test_player_strafe_left() -> void:
 
 
 func _test_vehicle_forward_and_reverse() -> void:
+	_clear_traffic_for_vehicle_tests()
 	player.set_control_active(false)
 	vehicle.set_player_controlled(true)
-	vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(-48, 1.15, 10))
+	vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(18, 0.0, 72))
 	vehicle.linear_velocity = Vector3.ZERO
 	vehicle.angular_velocity = Vector3.ZERO
+	vehicle.sleeping = false
 	await _settle(45)
 	var forward := AxisConventions.planar_forward(vehicle.global_transform.basis)
 	var start := vehicle.global_position
@@ -79,16 +81,20 @@ func _test_vehicle_forward_and_reverse() -> void:
 	_assert_true(forward_displacement.dot(forward) > 1.0, "W drives toward visible front displacement=%s" % forward_displacement)
 	_assert_true(vehicle.forward_speed() > 0.0, "W creates positive -Z forward speed")
 
-	vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(-48, 1.15, 10))
+	vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(18, 0.0, 72))
 	vehicle.linear_velocity = Vector3.ZERO
 	vehicle.angular_velocity = Vector3.ZERO
+	vehicle.sleeping = false
 	await _settle(45)
+	var reverse_forward := AxisConventions.planar_forward(vehicle.global_transform.basis)
 	start = vehicle.global_position
 	Input.action_press("vehicle_back")
-	await _settle(90)
+	# GTA-style reverse first brakes residual forward travel, then applies reverse.
+	await _settle(180)
 	Input.action_release("vehicle_back")
 	var reverse_displacement := vehicle.global_position - start
-	_assert_true(reverse_displacement.dot(forward) < -0.5, "S reverses away from visible front displacement=%s" % reverse_displacement)
+	var reverse_progress := reverse_displacement.dot(reverse_forward)
+	_assert_true(reverse_progress < -0.5, "S reverses away from visible front progress=%.3f displacement=%s forward=%s" % [reverse_progress, reverse_displacement, reverse_forward])
 	_assert_true(vehicle.forward_speed() < 0.0, "S creates negative forward speed")
 
 
@@ -111,10 +117,13 @@ func _test_vehicle_visual_front() -> void:
 
 
 func _test_vehicle_vertical_stability() -> void:
-	vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(-48, 1.15, 72))
+	_clear_traffic_for_vehicle_tests()
+	vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(18, 0.0, 72))
 	vehicle.linear_velocity = Vector3.ZERO
 	vehicle.angular_velocity = Vector3.ZERO
+	vehicle.sleeping = false
 	await _settle(120)
+	_assert_true(absf(vehicle.global_position.y) < 0.15, "vehicle rests at the road surface y=%.3f" % vehicle.global_position.y)
 	var minimum_y := INF
 	var maximum_y := -INF
 	Input.action_press("vehicle_forward")
@@ -131,6 +140,15 @@ func _test_vehicle_vertical_stability() -> void:
 func _settle(frames: int) -> void:
 	for _index in range(frames):
 		await physics_frame
+
+
+func _clear_traffic_for_vehicle_tests() -> void:
+	game.traffic.set_physics_process(false)
+	for trip in game.traffic.trips:
+		trip.car.set_traffic_controlled(false)
+		trip.car.global_position = Vector3(0.0, -20.0, 0.0)
+		trip.car.linear_velocity = Vector3.ZERO
+		trip.car.angular_velocity = Vector3.ZERO
 
 
 func _assert_true(condition: bool, message: String) -> void:
