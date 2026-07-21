@@ -13,15 +13,19 @@ var combat: CombatSystem
 var interactions: WorldInteractionSystem
 var wanted: WantedSystem
 var mission: MissionSystem
+var driving_state_provider: Callable
+var driving_state_restorer: Callable
 
 
-func setup(player_value: RookController, day_night_value: DayNightSystem, combat_value: CombatSystem, interaction_value: WorldInteractionSystem, wanted_value: WantedSystem, mission_value: MissionSystem) -> void:
+func setup(player_value: RookController, day_night_value: DayNightSystem, combat_value: CombatSystem, interaction_value: WorldInteractionSystem, wanted_value: WantedSystem, mission_value: MissionSystem, driving_state_provider_value: Callable = Callable(), driving_state_restorer_value: Callable = Callable()) -> void:
 	player = player_value
 	day_night = day_night_value
 	combat = combat_value
 	interactions = interaction_value
 	wanted = wanted_value
 	mission = mission_value
+	driving_state_provider = driving_state_provider_value
+	driving_state_restorer = driving_state_restorer_value
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -32,7 +36,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func snapshot() -> Dictionary:
-	return {
+	var data := {
 		"version": SAVE_VERSION,
 		"city": "neon_strand_benchmark",
 		"player": {
@@ -46,6 +50,9 @@ func snapshot() -> Dictionary:
 		"wanted": wanted.serialize(),
 		"mission": mission.serialize(),
 	}
+	if driving_state_provider.is_valid():
+		data["driving"] = driving_state_provider.call()
+	return data
 
 
 func apply_snapshot(data: Dictionary) -> bool:
@@ -64,6 +71,11 @@ func apply_snapshot(data: Dictionary) -> bool:
 	interactions.apply_save(data.get("economy", {}) as Dictionary)
 	wanted.apply_save(data.get("wanted", {}) as Dictionary)
 	mission.apply_save(data.get("mission", {}) as Dictionary)
+	# SaveGameV1 files predate the optional driving section and remain valid on-foot saves.
+	var driving_data: Variant = data.get("driving", {})
+	if driving_state_restorer.is_valid():
+		if not driving_data is Dictionary or not bool(driving_state_restorer.call(driving_data as Dictionary)):
+			return false
 	return true
 
 

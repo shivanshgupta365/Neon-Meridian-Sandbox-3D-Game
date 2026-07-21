@@ -18,6 +18,8 @@ var full_map: MeridianMapView
 var _overlay: Control
 var _active_target: Node3D
 var _active_target_provider: Callable
+var _paused_before_map := false
+var _mouse_mode_before_map := Input.MOUSE_MODE_CAPTURED
 
 
 func setup(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:
@@ -28,10 +30,10 @@ func setup(player: RookController, mission: MissionSystem, wanted: WantedSystem,
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("map_toggle"):
+	if event.is_action_pressed("map_toggle", false, false):
 		set_map_open(not map_open)
 		get_viewport().set_input_as_handled()
-	elif map_open and event.is_action_pressed("pause_cursor"):
+	elif map_open and event.is_action_pressed("pause_cursor", false, false):
 		set_map_open(false)
 		get_viewport().set_input_as_handled()
 	elif map_open and event is InputEventMouseButton and event.pressed:
@@ -67,11 +69,16 @@ func _get_active_map_target() -> Node3D:
 
 
 func set_map_open(active: bool) -> void:
+	if map_open == active:
+		return
+	if active:
+		_paused_before_map = get_tree().paused
+		_mouse_mode_before_map = Input.mouse_mode
 	map_open = active
 	_overlay.visible = active
 	minimap.visible = not active
-	get_tree().paused = active
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if active else Input.MOUSE_MODE_CAPTURED
+	get_tree().paused = true if active else _paused_before_map
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if active else _mouse_mode_before_map
 
 
 func _build_minimap(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:

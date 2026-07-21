@@ -23,6 +23,7 @@ func _run() -> void:
 	await _test_player_forward_at_yaw(0.0, Vector3.FORWARD)
 	await _test_player_forward_at_yaw(PI * 0.5, Vector3.LEFT)
 	await _test_player_strafe_left()
+	await _test_player_opposing_inputs_cancel()
 	_test_vehicle_visual_front()
 	await _test_vehicle_forward_and_reverse()
 	await _test_vehicle_vertical_stability()
@@ -61,6 +62,26 @@ func _test_player_strafe_left() -> void:
 	Input.action_release("move_left")
 	var displacement := player.global_position - start
 	_assert_true(displacement.x < -1.5, "A moves screen-left displacement=%s" % displacement)
+
+
+func _test_player_opposing_inputs_cancel() -> void:
+	player.global_position = Vector3(-43, 0.25, 24)
+	player.velocity = Vector3.ZERO
+	camera_rig.yaw = 0.0
+	await _settle(5)
+	var start := player.global_position
+	Input.action_press("move_forward")
+	Input.action_press("move_back")
+	Input.action_press("move_left")
+	Input.action_press("move_right")
+	await _settle(45)
+	Input.action_release("move_forward")
+	Input.action_release("move_back")
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	var displacement := player.global_position - start
+	displacement.y = 0.0
+	_assert_true(displacement.length() < 0.05, "Opposing movement inputs cancel displacement=%s" % displacement)
 
 
 func _test_vehicle_forward_and_reverse() -> void:

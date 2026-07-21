@@ -84,7 +84,7 @@ func _ready() -> void:
 
 	save_system = SaveSystem.new()
 	add_child(save_system)
-	save_system.setup(player, day_night, combat, interactions, wanted, missions)
+	save_system.setup(player, day_night, combat, interactions, wanted, missions, _snapshot_driving_state, _restore_driving_state)
 	save_system.notification_requested.connect(hud.show_notification)
 
 
@@ -149,6 +149,77 @@ func _nearest_enterable_vehicle() -> ArcadeVehicle:
 
 func _get_current_vehicle() -> ArcadeVehicle:
 	return current_vehicle
+
+
+func _snapshot_driving_state() -> Dictionary:
+	if not is_instance_valid(current_vehicle) or not current_vehicle.player_controlled:
+		return {"active": false}
+	var vehicle_index := traffic.get_enterable_vehicles().find(current_vehicle)
+	if vehicle_index < 0:
+		return {"active": false}
+	return {
+		"active": true,
+		"vehicle_index": vehicle_index,
+		"position": _vector_to_save(current_vehicle.global_position),
+		"yaw": current_vehicle.rotation.y,
+		"linear_velocity": _vector_to_save(current_vehicle.linear_velocity),
+		"angular_velocity": _vector_to_save(current_vehicle.angular_velocity),
+	}
+
+
+func _restore_driving_state(data: Dictionary) -> bool:
+	if not bool(data.get("active", false)):
+		_restore_on_foot_state()
+		return true
+	var vehicle_index := int(data.get("vehicle_index", -1))
+	var vehicles := traffic.get_enterable_vehicles()
+	if vehicle_index < 0 or vehicle_index >= vehicles.size():
+		return false
+	var target_vehicle := vehicles[vehicle_index]
+	var position: Vector3 = _vector_from_save(data.get("position", []))
+	var linear_velocity: Vector3 = _vector_from_save(data.get("linear_velocity", []))
+	var angular_velocity: Vector3 = _vector_from_save(data.get("angular_velocity", []))
+	if not is_instance_valid(target_vehicle) or not position.is_finite() or not linear_velocity.is_finite() or not angular_velocity.is_finite():
+		return false
+	if is_instance_valid(current_vehicle) and current_vehicle != target_vehicle:
+		current_vehicle.set_player_controlled(false)
+		current_vehicle.linear_velocity = Vector3.ZERO
+		current_vehicle.angular_velocity = Vector3.ZERO
+		current_vehicle.sleeping = true
+	_enter_vehicle(target_vehicle)
+	target_vehicle.global_position = position
+	target_vehicle.rotation.y = float(data.get("yaw", target_vehicle.rotation.y))
+	target_vehicle.linear_velocity = linear_velocity
+	target_vehicle.angular_velocity = angular_velocity
+	target_vehicle.sleeping = false
+	# Keep the hidden player anchored to the vehicle so exiting resumes at the saved location.
+	player.global_position = position
+	player.rotation.y = target_vehicle.rotation.y
+	return true
+
+
+func _restore_on_foot_state() -> void:
+	if is_instance_valid(current_vehicle):
+		current_vehicle.set_player_controlled(false)
+		current_vehicle.linear_velocity = Vector3.ZERO
+		current_vehicle.angular_velocity = Vector3.ZERO
+		current_vehicle.sleeping = true
+	current_vehicle = null
+	player.set_control_active(true)
+	combat.set_enabled(true)
+	camera_rig.set_target(player, 1.48, false)
+	_recenter_camera()
+	hud.vehicle = vehicle
+
+
+func _vector_to_save(value: Vector3) -> Array[float]:
+	return [value.x, value.y, value.z]
+
+
+func _vector_from_save(value: Variant) -> Vector3:
+	if not value is Array or value.size() != 3:
+		return Vector3.INF
+	return Vector3(float(value[0]), float(value[1]), float(value[2]))
 
 
 func _get_active_actor() -> Node3D:

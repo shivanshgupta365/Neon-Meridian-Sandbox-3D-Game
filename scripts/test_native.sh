@@ -31,3 +31,5 @@ run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_traffic_s
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_vehicle_interaction_registry.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_benchmark_gate.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_vertical_slice.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_mission_unique_hostiles.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_save_driving_state.gd

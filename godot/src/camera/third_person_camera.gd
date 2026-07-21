@@ -29,6 +29,8 @@ func _ready() -> void:
 	_spring.spring_length = on_foot_distance
 	_spring.margin = 0.22
 	_spring.collision_mask = 1
+	# Vehicles share layer 3, so they must occlude the camera like world geometry.
+	_spring.collision_mask |= 1 << 2
 	_pivot.add_child(_spring)
 	camera = Camera3D.new()
 	camera.name = "GameplayCamera"
@@ -54,7 +56,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(target):
+	if not is_instance_valid(target) or not is_instance_valid(_pivot) or not is_instance_valid(_spring) or not is_instance_valid(camera):
 		return
 	var anchor := target.global_position + Vector3.UP * target_height
 	var response := 1.0 - exp(-follow_response * delta)
@@ -70,12 +72,21 @@ func _physics_process(delta: float) -> void:
 
 func set_target(new_target: Node3D, height: float, is_driving: bool) -> void:
 	target = new_target
+	_update_target_collision_exclusion()
 	target_height = height
 	driving_mode = is_driving
 	desired_distance = driving_distance if is_driving else on_foot_distance
 	current_distance = desired_distance
 	if is_instance_valid(target):
 		global_position = target.global_position + Vector3.UP * height
+
+
+func _update_target_collision_exclusion() -> void:
+	if not is_instance_valid(_spring):
+		return
+	_spring.clear_excluded_objects()
+	if target is CollisionObject3D:
+		_spring.add_excluded_object((target as CollisionObject3D).get_rid())
 
 
 func set_aiming(active: bool) -> void:

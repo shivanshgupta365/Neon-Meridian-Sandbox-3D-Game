@@ -7,6 +7,7 @@ const FRAME_WIDTH := 2.0
 const ROAD_CASING_WIDTH := 4.0
 const ICON_HALO_WIDTH := 2.0
 const PLAYER_MARKER_EXTENT := 8.0
+const LABEL_PADDING := Vector2(5.0, 3.0)
 
 var player: RookController
 var mission: MissionSystem
@@ -32,7 +33,13 @@ func set_target_provider(provider: Callable) -> void:
 
 
 func _process(_delta: float) -> void:
+	if not _should_queue_redraw():
+		return
 	queue_redraw()
+
+
+func _should_queue_redraw() -> bool:
+	return is_visible_in_tree()
 
 
 func _draw() -> void:
@@ -171,6 +178,8 @@ func _draw_world_label(font: Font, world_position: Vector3, text: String, font_s
 		clampf(point.x - text_size.x * 0.5, bounds.position.x, maxf(bounds.position.x, bounds.end.x - text_size.x)),
 		clampf(point.y + text_size.y * 0.35, bounds.position.y + text_size.y, bounds.end.y)
 	)
+	# A dark chip keeps district names readable over bright low-poly blocks and roads.
+	draw_rect(Rect2(baseline - Vector2(0.0, text_size.y) - LABEL_PADDING, text_size + LABEL_PADDING * 2.0), Color(0.01, 0.02, 0.045, 0.78), true)
 	draw_string(font, baseline + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.0, 0.0, 0.0, 0.8))
 	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 

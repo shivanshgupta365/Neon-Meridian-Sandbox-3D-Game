@@ -16,17 +16,25 @@ var spawn_nodes: Array[StringName] = []
 var exit_nodes: Array[StringName] = []
 
 
+func clear() -> void:
+	nodes.clear()
+	spawn_nodes.clear()
+	exit_nodes.clear()
+
+
 func add_node(id: StringName, position: Vector3, is_spawn := false, is_exit := false) -> void:
+	if id.is_empty():
+		return
 	nodes[id] = LaneNode.new(id, position)
-	if is_spawn:
+	if is_spawn and not spawn_nodes.has(id):
 		spawn_nodes.append(id)
-	if is_exit:
+	if is_exit and not exit_nodes.has(id):
 		exit_nodes.append(id)
 
 
 func add_edge(from_id: StringName, to_id: StringName) -> void:
 	var from_node := get_node(from_id)
-	if from_node and not from_node.edges.has(to_id):
+	if from_node and nodes.has(to_id) and not from_node.edges.has(to_id):
 		from_node.edges.append(to_id)
 
 
@@ -44,11 +52,15 @@ func shortest_path(start_id: StringName, destination_id: StringName) -> PackedSt
 		return PackedStringArray()
 	var frontier: Array[StringName] = [start_id]
 	var previous: Dictionary = {start_id: StringName()}
-	while not frontier.is_empty():
-		var current: StringName = frontier.pop_front()
+	var frontier_index := 0
+	while frontier_index < frontier.size():
+		var current: StringName = frontier[frontier_index]
+		frontier_index += 1
 		if current == destination_id:
 			break
 		var current_node := get_node(current)
+		if not current_node:
+			continue
 		for neighbor in current_node.edges:
 			if previous.has(neighbor):
 				continue
@@ -63,3 +75,15 @@ func shortest_path(start_id: StringName, destination_id: StringName) -> PackedSt
 		cursor = previous[cursor] as StringName
 	reverse_path.reverse()
 	return PackedStringArray(reverse_path)
+
+
+func is_valid_path(path: PackedStringArray) -> bool:
+	if path.is_empty():
+		return false
+	for index in range(path.size()):
+		var node := get_node(path[index])
+		if not node:
+			return false
+		if index < path.size() - 1 and not node.edges.has(path[index + 1]):
+			return false
+	return true

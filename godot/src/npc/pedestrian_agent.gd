@@ -17,6 +17,7 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 
 var _attack_cooldown := 0.0
 var _respawn_time := 0.0
 var _spawn_position := Vector3.ZERO
+var mission_identity := StringName()
 var _visual: Node3D
 var _left_arm: Node3D
 var _right_arm: Node3D
@@ -28,6 +29,7 @@ var _stride_time := 0.0
 
 func configure(profile_index: int, hostile_value: bool, player_value: RookController, route: Array[Vector3]) -> void:
 	hostile = hostile_value
+	mission_identity = StringName("viper_%d" % profile_index) if hostile else StringName()
 	player = player_value
 	waypoints = route
 	if not waypoints.is_empty():

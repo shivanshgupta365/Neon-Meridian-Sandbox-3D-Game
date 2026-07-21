@@ -23,6 +23,7 @@ var objective_label: Label
 var wanted_label: Label
 var money_label: Label
 var notification_label: Label
+var notification_backdrop: Panel
 var _notification_time := 0.0
 var show_debug_telemetry := false
 
@@ -58,6 +59,7 @@ func _process(_delta: float) -> void:
 		money_label.text = "$%05d" % interactions.money
 	_notification_time = maxf(_notification_time - _delta, 0.0)
 	notification_label.visible = _notification_time > 0.0
+	notification_backdrop.visible = notification_label.visible
 	var target_position := vehicle.global_position if driving else player.global_position
 	debug_label.visible = show_debug_telemetry
 	if show_debug_telemetry:
@@ -124,6 +126,8 @@ func _build_ui() -> void:
 	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mission_panel.add_child(objective_label)
 
+	var status_backdrop := _panel(Vector2(-310, 302), Vector2(282, 82), Color(0.025, 0.04, 0.09, 0.84), true)
+	add_child(status_backdrop)
 	wanted_label = _label("WANTED  CLEAR", 15, Color("77dcb2"))
 	wanted_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	wanted_label.position = Vector2(-300, 314)
@@ -143,6 +147,8 @@ func _build_ui() -> void:
 	controls_label.position = Vector2(18, 15)
 	controls.add_child(controls_label)
 
+	var prompt_backdrop := _panel(Vector2(-236, -82), Vector2(472, 50), Color(0.025, 0.04, 0.09, 0.82), false, true)
+	add_child(prompt_backdrop)
 	prompt_label = _label("EXPLORE NEON STRAND", 17, Color.WHITE)
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -165,6 +171,10 @@ func _build_ui() -> void:
 	crosshair.visible = false
 	add_child(crosshair)
 
+	notification_backdrop = _panel(Vector2(-292, 24), Vector2(584, 50), Color(0.025, 0.04, 0.09, 0.84))
+	notification_backdrop.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	notification_backdrop.visible = false
+	add_child(notification_backdrop)
 	notification_label = _label("", 19, Color("ffcf70"))
 	notification_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	notification_label.position = Vector2(-280, 28)

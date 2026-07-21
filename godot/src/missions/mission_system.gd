@@ -14,6 +14,7 @@ const CHECKPOINTS: Array[Vector3] = [
 var stage := 0
 var checkpoint_index := 0
 var hostile_defeats := 0
+var defeated_hostile_ids: Dictionary = {}
 var player: RookController
 var pedestrians: PedestrianSystem
 var interactions: WorldInteractionSystem
@@ -102,13 +103,25 @@ func current_target_position() -> Vector3:
 
 
 func serialize() -> Dictionary:
-	return {"stage": stage, "checkpoint_index": checkpoint_index, "hostile_defeats": hostile_defeats}
+	var defeated_ids: Array[String] = []
+	for hostile_id in defeated_hostile_ids:
+		defeated_ids.append(str(hostile_id))
+	return {"stage": stage, "checkpoint_index": checkpoint_index, "hostile_defeats": hostile_defeats, "defeated_hostile_ids": defeated_ids}
 
 
 func apply_save(data: Dictionary) -> void:
 	stage = clampi(int(data.get("stage", 0)), 0, 6)
 	checkpoint_index = clampi(int(data.get("checkpoint_index", 0)), 0, CHECKPOINTS.size() - 1)
 	hostile_defeats = maxi(int(data.get("hostile_defeats", 0)), 0)
+	defeated_hostile_ids.clear()
+	var saved_ids: Array = data.get("defeated_hostile_ids", []) as Array
+	for saved_id in saved_ids:
+		var hostile_id := StringName(str(saved_id))
+		if not hostile_id.is_empty():
+			defeated_hostile_ids[hostile_id] = true
+	if saved_ids.is_empty() and hostile_defeats > 0:
+		_restore_legacy_defeated_hostiles()
+	hostile_defeats = max(hostile_defeats, defeated_hostile_ids.size())
 	_set_stage(stage, false)
 
 
@@ -121,12 +134,26 @@ func _on_interacted(interaction_id: StringName) -> void:
 func _on_agent_downed(agent: PedestrianAgent) -> void:
 	if stage != 4 or not agent.hostile or agent.is_in_group("police"):
 		return
+	if agent.mission_identity.is_empty() or defeated_hostile_ids.has(agent.mission_identity):
+		return
+	defeated_hostile_ids[agent.mission_identity] = true
 	hostile_defeats += 1
 	if hostile_defeats >= 2:
 		wanted.add_heat(140.0, player.global_position)
 		_set_stage(5)
 	else:
 		notification_requested.emit("VIPERS %d / 2" % hostile_defeats)
+
+
+func _restore_legacy_defeated_hostiles() -> void:
+	var remaining := hostile_defeats
+	for agent in pedestrians.agents:
+		if remaining <= 0:
+			break
+		if not agent.hostile or agent.is_in_group("police") or agent.mission_identity.is_empty():
+			continue
+		defeated_hostile_ids[agent.mission_identity] = true
+		remaining -= 1
 
 
 func _set_stage(value: int, grant_rewards := true) -> void:
