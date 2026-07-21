@@ -139,9 +139,10 @@ func apply_save(data: Dictionary) -> void:
 	checkpoint_stage = clampi(int(data.get("recovery_checkpoint_stage", stage)), 0, 6)
 	recovery_checkpoint_index = clampi(int(data.get("recovery_checkpoint_index", checkpoint_index)), 0, CHECKPOINTS.size() - 1)
 	var saved_checkpoint: Array = data.get("recovery_checkpoint_position", []) as Array
-	if saved_checkpoint.size() == 3:
+	var has_saved_checkpoint := saved_checkpoint.size() == 3
+	if has_saved_checkpoint:
 		checkpoint_position = Vector3(float(saved_checkpoint[0]), float(saved_checkpoint[1]), float(saved_checkpoint[2]))
-	_set_stage(stage, false)
+	_set_stage(stage, false, not has_saved_checkpoint)
 
 
 func _on_interacted(interaction_id: StringName) -> void:
@@ -201,9 +202,10 @@ func _restore_legacy_defeated_hostiles() -> void:
 		remaining -= 1
 
 
-func _set_stage(value: int, grant_rewards := true) -> void:
+func _set_stage(value: int, grant_rewards := true, capture_checkpoint := true) -> void:
 	stage = value
-	_capture_checkpoint()
+	if capture_checkpoint:
+		_capture_checkpoint()
 	match stage:
 		0:
 			_update_marker(CLUB_ENTRANCE, false)

@@ -65,6 +65,15 @@ func _run() -> void:
 	_assert(game.save_system.apply_snapshot(negative_time_save), "Finite negative legacy clock value loads")
 	_assert(is_equal_approx(game.day_night.minutes, 1425.0), "Loaded clock wraps into the valid day range")
 
+	var checkpoint_save: Dictionary = game.missions.serialize()
+	checkpoint_save["stage"] = 3
+	checkpoint_save["checkpoint_index"] = 1
+	checkpoint_save["recovery_checkpoint_stage"] = 3
+	checkpoint_save["recovery_checkpoint_index"] = 1
+	checkpoint_save["recovery_checkpoint_position"] = [31.0, 0.25, -41.0]
+	game.missions.apply_save(checkpoint_save)
+	_assert(game.missions.checkpoint_position.distance_to(Vector3(31.0, 0.25, -41.0)) < 0.01, "Mission save preserves the stored recovery checkpoint")
+
 	game.queue_free()
 	await process_frame
 	if failures == 0:

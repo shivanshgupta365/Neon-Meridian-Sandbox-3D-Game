@@ -165,6 +165,7 @@ func _spawn_trip(start_id: StringName, destination_id: StringName, color: Color,
 		return
 	var car := ArcadeVehicle.new()
 	car.name = "Traffic_%s" % start_id
+	car.vehicle_id = "traffic_%s" % start_id
 	car.position = spawn_position + Vector3.UP * RECOVERY_HEIGHT
 	world_root.add_child(car)
 	register_enterable_vehicle(car)

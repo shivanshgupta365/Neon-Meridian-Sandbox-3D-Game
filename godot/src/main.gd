@@ -41,6 +41,7 @@ func _ready() -> void:
 	pedestrians.set_time_provider(_get_city_minutes)
 
 	vehicle = ArcadeVehicle.new()
+	vehicle.vehicle_id = "rook_sedan"
 	# Keep the first enterable sedan in a marked bay, not in the opening camera lane.
 	vehicle.position = Vector3(-56.0, 0.0, 34.0)
 	vehicle.rotation.y = 0.0

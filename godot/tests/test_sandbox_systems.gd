@@ -55,7 +55,7 @@ func _test_garage_ownership_and_customization(game: Node3D) -> void:
 	var initial_handling: int = game.vehicle.handling_index
 	_assert(game.interactions.garage_handling(), "Garage applies a handling preset")
 	_assert(game.vehicle.handling_index != initial_handling, "Garage handling changes vehicle setup")
-	_assert("NEON_SEDAN" in game.interactions.garage_roster(), "Garage roster lists owned vehicle")
+	_assert("ROOK SEDAN" in game.interactions.garage_roster(), "Garage roster lists owned vehicle")
 
 
 func _test_contracts_and_collectibles(game: Node3D) -> void:
@@ -73,6 +73,20 @@ func _test_contracts_and_collectibles(game: Node3D) -> void:
 	game.player.global_position = SandboxProgressionSystem.COLLECTIBLE_POSITIONS[0]
 	await physics_frame
 	_assert(game.sandbox.collected_ids.has(0), "Exploration collectible is awarded on proximity")
+
+	game.sandbox.start_contract(&"race")
+	game.sandbox.contract_checkpoint = 2
+	game.sandbox.contract_elapsed = 13.5
+	var sandbox_save: Dictionary = game.sandbox.serialize()
+	game.sandbox.active_contract_id = StringName()
+	game.sandbox.apply_save(sandbox_save)
+	_assert(game.sandbox.active_contract_id == &"race" and game.sandbox.contract_checkpoint == 2 and is_equal_approx(game.sandbox.contract_elapsed, 13.5), "Active phone contract survives save restoration")
+
+	var ownership_save: Dictionary = game.interactions.serialize()
+	game.vehicle.owned = false
+	game.interactions.owned_vehicle_ids.clear()
+	game.interactions.apply_save(ownership_save)
+	_assert(game.vehicle.owned, "Garage ownership is reapplied to the registered vehicle after loading")
 
 
 func _test_wanted_search_feedback(game: Node3D) -> void:

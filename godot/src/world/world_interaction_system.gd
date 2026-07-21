@@ -126,6 +126,10 @@ func apply_save(data: Dictionary) -> void:
 	owned_vehicle_ids.clear()
 	for vehicle_id in data.get("owned_vehicle_ids", []) as Array:
 		owned_vehicle_ids[str(vehicle_id)] = true
+	for node in get_tree().get_nodes_in_group("enterable_vehicle"):
+		var vehicle := node as ArcadeVehicle
+		if is_instance_valid(vehicle):
+			vehicle.owned = owned_vehicle_ids.has(vehicle.vehicle_id)
 
 
 func garage_roster() -> String:
@@ -133,7 +137,7 @@ func garage_roster() -> String:
 		return "NO OWNED VEHICLES"
 	var ids: Array[String] = []
 	for vehicle_id in owned_vehicle_ids:
-		ids.append(str(vehicle_id).to_upper())
+		ids.append(str(vehicle_id).replace("_", " ").to_upper())
 	return "GARAGE: " + ", ".join(ids)
 
 

@@ -206,6 +206,9 @@ func serialize() -> Dictionary:
 		"completed_contracts": completed_contracts.duplicate(true),
 		"collected_ids": collected_ids.keys(),
 		"selected_contact_index": selected_contact_index,
+		"active_contract_id": str(active_contract_id),
+		"contract_checkpoint": contract_checkpoint,
+		"contract_elapsed": contract_elapsed,
 	}
 
 
@@ -216,12 +219,21 @@ func apply_save(data: Dictionary) -> void:
 	if data.get("completed_contracts") is Dictionary:
 		completed_contracts = (data["completed_contracts"] as Dictionary).duplicate(true)
 	selected_contact_index = clampi(int(data.get("selected_contact_index", selected_contact_index)), 0, CONTACTS.size() - 1)
+	var saved_contract_id := StringName(str(data.get("active_contract_id", "")))
+	active_contract_id = saved_contract_id if CONTRACTS.has(saved_contract_id) else StringName()
+	contract_checkpoint = 0
+	contract_elapsed = 0.0
+	if not active_contract_id.is_empty():
+		var contract: Dictionary = CONTRACTS[active_contract_id]
+		contract_checkpoint = clampi(int(data.get("contract_checkpoint", 0)), 0, (contract["waypoints"] as Array).size() - 1)
+		contract_elapsed = maxf(float(data.get("contract_elapsed", 0.0)), 0.0)
 	collected_ids.clear()
 	for id_value in data.get("collected_ids", []) as Array:
 		var id := int(id_value)
 		if id >= 0 and id < _collectibles.size():
 			collected_ids[id] = true
 			_collectibles[id].visible = false
+	_update_contract_marker()
 	progression_changed.emit()
 
 
