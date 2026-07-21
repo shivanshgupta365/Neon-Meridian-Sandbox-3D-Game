@@ -16,6 +16,7 @@ var interactions: WorldInteractionSystem
 var heading_up := true
 var world_range := 70.0
 var show_labels := false
+var center_world := Vector3.ZERO
 var _target_provider: Callable
 
 
@@ -205,8 +206,8 @@ func _clamp_point_to_map(point: Vector2, margin: float) -> Vector2:
 
 func _world_to_map(world_position: Vector3) -> Vector2:
 	var map_target := _map_target()
-	var center_world := map_target.global_position if heading_up else Vector3.ZERO
-	var relative := Vector2(world_position.x - center_world.x, world_position.z - center_world.z)
+	var view_center := map_target.global_position if heading_up else center_world
+	var relative := Vector2(world_position.x - view_center.x, world_position.z - view_center.z)
 	if heading_up:
 		relative = relative.rotated(map_target.rotation.y)
 	var scale_value := minf(size.x, size.y) * 0.5 / world_range

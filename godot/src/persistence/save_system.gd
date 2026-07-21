@@ -66,7 +66,7 @@ func apply_snapshot(data: Dictionary) -> bool:
 		player.global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
 	player.rotation.y = float(player_data.get("yaw", player.rotation.y))
 	player.health = clampf(float(player_data.get("health", player.max_health)), 1.0, player.max_health)
-	day_night.minutes = fmod(float(data.get("time_minutes", day_night.minutes)), 1440.0)
+	day_night.minutes = fposmod(float(data.get("time_minutes", day_night.minutes)), 1440.0)
 	var combat_data := data.get("combat", {}) as Dictionary
 	combat.magazine = clampi(int(combat_data.get("magazine", combat.magazine)), 0, CombatSystem.MAGAZINE_SIZE)
 	combat.reserve_ammo = maxi(int(combat_data.get("reserve_ammo", combat.reserve_ammo)), 0)

@@ -11,6 +11,7 @@ const FULL_MAP_DEFAULT_WORLD_RANGE := 125.0
 const FULL_MAP_MIN_WORLD_RANGE := 65.0
 const FULL_MAP_MAX_WORLD_RANGE := 150.0
 const FULL_MAP_ZOOM_STEP := 10.0
+const FULL_MAP_PAN_LIMIT := 105.0
 
 var map_open := false
 var minimap: MeridianMapView
@@ -20,6 +21,7 @@ var _active_target: Node3D
 var _active_target_provider: Callable
 var _paused_before_map := false
 var _mouse_mode_before_map := Input.MOUSE_MODE_CAPTURED
+var _map_drag_active := false
 
 
 func setup(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:
@@ -36,13 +38,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif map_open and event.is_action_pressed("pause_cursor", false, false):
 		set_map_open(false)
 		get_viewport().set_input_as_handled()
-	elif map_open and event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+	elif map_open and event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 			full_map.world_range = maxf(full_map.world_range - FULL_MAP_ZOOM_STEP, FULL_MAP_MIN_WORLD_RANGE)
 			get_viewport().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
 			full_map.world_range = minf(full_map.world_range + FULL_MAP_ZOOM_STEP, FULL_MAP_MAX_WORLD_RANGE)
 			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			_map_drag_active = event.pressed
+			get_viewport().set_input_as_handled()
+	elif map_open and event is InputEventMouseMotion and _map_drag_active:
+		_pan_full_map(event.relative)
+		get_viewport().set_input_as_handled()
 
 
 func set_active_target(target: Node3D) -> void:
@@ -75,10 +83,19 @@ func set_map_open(active: bool) -> void:
 		_paused_before_map = get_tree().paused
 		_mouse_mode_before_map = Input.mouse_mode
 	map_open = active
+	if not active:
+		_map_drag_active = false
 	_overlay.visible = active
 	minimap.visible = not active
 	get_tree().paused = true if active else _paused_before_map
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if active else _mouse_mode_before_map
+
+
+func _pan_full_map(screen_delta: Vector2) -> void:
+	var smallest_dimension := maxf(minf(full_map.size.x, full_map.size.y), 1.0)
+	var meters_per_pixel := full_map.world_range * 2.0 / smallest_dimension
+	full_map.center_world.x = clampf(full_map.center_world.x - screen_delta.x * meters_per_pixel, -FULL_MAP_PAN_LIMIT, FULL_MAP_PAN_LIMIT)
+	full_map.center_world.z = clampf(full_map.center_world.z - screen_delta.y * meters_per_pixel, -FULL_MAP_PAN_LIMIT, FULL_MAP_PAN_LIMIT)
 
 
 func _build_minimap(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:

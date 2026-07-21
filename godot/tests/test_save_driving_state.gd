@@ -60,6 +60,11 @@ func _run() -> void:
 	_assert(not game.save_system.apply_snapshot(invalid_driving_save), "Invalid driving save is rejected")
 	_assert(game.player.global_position.distance_to(state_before_invalid_load) < 0.01, "Rejected driving save leaves live player state unchanged")
 
+	var negative_time_save := legacy_save.duplicate(true)
+	negative_time_save["time_minutes"] = -15.0
+	_assert(game.save_system.apply_snapshot(negative_time_save), "Finite negative legacy clock value loads")
+	_assert(is_equal_approx(game.day_night.minutes, 1425.0), "Loaded clock wraps into the valid day range")
+
 	game.queue_free()
 	await process_frame
 	if failures == 0:

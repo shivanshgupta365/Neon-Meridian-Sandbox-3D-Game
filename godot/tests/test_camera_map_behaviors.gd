@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_camera_recenter(game.camera_rig, game.vehicle)
 	await _test_camera_blocks_vehicle_layer(game.camera_rig, game)
 	_test_map_wheel_consumption(game.map_system)
+	_test_full_map_drag_pan(game.map_system)
 	_test_map_repeat_and_state_safety(game.map_system)
 	_test_map_visibility_redraw_guard(game.map_system)
 	_test_active_vehicle_map_target(game.map_system, game)
@@ -98,6 +99,27 @@ func _test_map_wheel_consumption(map_system: MapSystem) -> void:
 	map_system.set_map_open(false)
 
 
+func _test_full_map_drag_pan(map_system: MapSystem) -> void:
+	map_system.set_map_open(true)
+	map_system.full_map.center_world = Vector3.ZERO
+	var press := InputEventMouseButton.new()
+	press.pressed = true
+	press.button_index = MOUSE_BUTTON_LEFT
+	map_system._unhandled_input(press)
+	var drag := InputEventMouseMotion.new()
+	drag.relative = Vector2(100.0, -50.0)
+	map_system._unhandled_input(drag)
+	_assert(map_system.full_map.center_world.x < -1.0 and map_system.full_map.center_world.z > 1.0, "Full-map drag pans the world view in screen direction")
+	var release := InputEventMouseButton.new()
+	release.pressed = false
+	release.button_index = MOUSE_BUTTON_LEFT
+	map_system._unhandled_input(release)
+	var center_after_release: Vector3 = map_system.full_map.center_world
+	map_system._unhandled_input(drag)
+	_assert(map_system.full_map.center_world.distance_to(center_after_release) < 0.001, "Releasing map drag stops panning")
+	map_system.set_map_open(false)
+
+
 func _test_map_repeat_and_state_safety(map_system: MapSystem) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	paused = false
@@ -130,7 +152,8 @@ func _test_active_vehicle_map_target(map_system: MapSystem, game: Node) -> void:
 	_assert(map_system.minimap._map_target() == vehicle, "Minimap resolves the active controlled vehicle")
 	_assert(map_system.full_map._map_target() == vehicle, "Full map resolves the active controlled vehicle")
 	_assert(map_system.minimap._world_to_map(vehicle.global_position).distance_to(map_system.minimap.size * 0.5) < 0.001, "Heading-up minimap centers on the active vehicle")
-	var expected := map_system.full_map.size * 0.5 + Vector2(vehicle.global_position.x, vehicle.global_position.z) * (minf(map_system.full_map.size.x, map_system.full_map.size.y) * 0.5 / map_system.full_map.world_range)
+	var relative_to_map_center := vehicle.global_position - map_system.full_map.center_world
+	var expected := map_system.full_map.size * 0.5 + Vector2(relative_to_map_center.x, relative_to_map_center.z) * (minf(map_system.full_map.size.x, map_system.full_map.size.y) * 0.5 / map_system.full_map.world_range)
 	_assert(map_system.full_map._world_to_map(vehicle.global_position).distance_to(expected) < 0.001, "Full map uses active vehicle world position")
 
 
