@@ -13,6 +13,7 @@ func setup(root_value: Node3D, player_value: RookController) -> void:
 
 
 func get_active_agents() -> Array[PedestrianAgent]:
+	prune_invalid_agents()
 	var result: Array[PedestrianAgent] = []
 	for agent in agents:
 		if is_instance_valid(agent) and agent.active:
@@ -21,6 +22,7 @@ func get_active_agents() -> Array[PedestrianAgent]:
 
 
 func hostile_count() -> int:
+	prune_invalid_agents()
 	var count := 0
 	for agent in agents:
 		if is_instance_valid(agent) and agent.active and agent.hostile:
@@ -29,9 +31,16 @@ func hostile_count() -> int:
 
 
 func broadcast_gunshot(origin: Vector3) -> void:
+	prune_invalid_agents()
 	for agent in agents:
 		if is_instance_valid(agent) and agent.active:
 			agent.hear_gunshot(origin)
+
+
+func prune_invalid_agents() -> void:
+	for index in range(agents.size() - 1, -1, -1):
+		if not is_instance_valid(agents[index]):
+			agents.remove_at(index)
 
 
 func _spawn_benchmark_population() -> void:

@@ -33,3 +33,6 @@ run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_benchmark
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_vertical_slice.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_mission_unique_hostiles.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_save_driving_state.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_render_quality_modes.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_district_asset_cache.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_wanted_visibility.gd

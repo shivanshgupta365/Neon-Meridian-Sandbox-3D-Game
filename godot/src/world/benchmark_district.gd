@@ -11,6 +11,7 @@ const SKYLINE_LODS := [
 ]
 
 var _materials: Dictionary = {}
+var _skyline_scene_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -252,7 +253,7 @@ func _build_distant_skyline() -> void:
 	for index in range(16):
 		var x: float = 104.0 + (index % 4) * 22.0
 		var z: float = -92.0 + (index / 4) * 55.0
-		var scene := load(SKYLINE_LODS[index % SKYLINE_LODS.size()]) as PackedScene
+		var scene := _get_skyline_scene(SKYLINE_LODS[index % SKYLINE_LODS.size()])
 		if not scene:
 			continue
 		var tower := scene.instantiate() as Node3D
@@ -266,6 +267,16 @@ func _build_distant_skyline() -> void:
 		for mesh in tower.find_children("*", "MeshInstance3D", true, false):
 			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			(mesh as MeshInstance3D).visibility_range_end = 340.0
+
+
+func _get_skyline_scene(path: String) -> PackedScene:
+	var cached_scene := _skyline_scene_cache.get(path) as PackedScene
+	if cached_scene:
+		return cached_scene
+	var scene := load(path) as PackedScene
+	if scene:
+		_skyline_scene_cache[path] = scene
+	return scene
 
 
 func _add_streetlight(pos: Vector3, warm: bool) -> void:

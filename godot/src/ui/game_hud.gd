@@ -13,6 +13,7 @@ var interactions: WorldInteractionSystem
 var mode_label: Label
 var speed_label: Label
 var clock_label: Label
+var quality_label: Label
 var prompt_label: Label
 var debug_label: Label
 var health_label: Label
@@ -45,6 +46,7 @@ func _process(_delta: float) -> void:
 	mode_label.text = "DRIVING" if driving else "ON FOOT"
 	speed_label.text = "%03d km/h" % int(abs(vehicle.forward_speed()) * 3.6) if driving else ""
 	clock_label.text = "TIME %s  //  %s  //  %s" % [day_night.mode_name(), day_night.formatted_time(), day_night.phase_name()]
+	quality_label.text = "QUALITY %s  //  F2 TOGGLE" % day_night.render_quality_name()
 	health_label.text = "HEALTH  %03d" % int(player.health)
 	ammo_label.text = combat.ammo_text()
 	ammo_label.visible = not driving
@@ -81,6 +83,12 @@ func bind_progression(mission_value: MissionSystem, wanted_value: WantedSystem, 
 	interactions = interaction_value
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F2:
+		day_night.cycle_render_quality()
+		get_viewport().set_input_as_handled()
+
+
 func show_notification(message: String) -> void:
 	if not notification_label:
 		return
@@ -107,13 +115,18 @@ func _build_ui() -> void:
 	health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	title_panel.add_child(health_label)
 
-	var clock_panel := _panel(Vector2(-388, 26), Vector2(360, 62), Color(0.025, 0.04, 0.09, 0.88), true)
+	var clock_panel := _panel(Vector2(-408, 26), Vector2(380, 82), Color(0.025, 0.04, 0.09, 0.88), true)
 	add_child(clock_panel)
 	clock_label = _label("TIME AUTO  //  16:35  //  DAY", 16, Color("ff9ccf"))
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clock_label.position = Vector2(12, 18)
-	clock_label.size = Vector2(336, 30)
+	clock_label.position = Vector2(12, 12)
+	clock_label.size = Vector2(356, 30)
 	clock_panel.add_child(clock_label)
+	quality_label = _label("QUALITY STANDARD  //  F2 TOGGLE", 13, Color("71e7ed"))
+	quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quality_label.position = Vector2(12, 43)
+	quality_label.size = Vector2(356, 24)
+	clock_panel.add_child(quality_label)
 
 	var mission_panel := _panel(Vector2(28, 150), Vector2(430, 94), Color(0.025, 0.04, 0.09, 0.86))
 	add_child(mission_panel)
@@ -143,7 +156,7 @@ func _build_ui() -> void:
 
 	var controls := _panel(Vector2(28, -174), Vector2(360, 146), Color(0.025, 0.04, 0.09, 0.84), false, true)
 	add_child(controls)
-	var controls_label := _label("WASD MOVE / DRIVE   RMB AIM   LMB FIRE\nR RELOAD   Q MELEE   F INTERACT   M MAP\nSHIFT SPRINT   SPACE JUMP / BRAKE\nE ENTER / EXIT   F5 SAVE   F9 LOAD\nT TIME  AUTO / DAY / SUNSET / NIGHT", 14, Color("dbe6f4"))
+	var controls_label := _label("WASD MOVE / DRIVE   RMB AIM   LMB FIRE\nR RELOAD   Q MELEE   F INTERACT   M MAP\nSHIFT SPRINT   SPACE JUMP / BRAKE\nE ENTER / EXIT   F5 SAVE   F9 LOAD\nT TIME  AUTO / DAY / SUNSET / NIGHT   F2 QUALITY", 14, Color("dbe6f4"))
 	controls_label.position = Vector2(18, 15)
 	controls.add_child(controls_label)
 

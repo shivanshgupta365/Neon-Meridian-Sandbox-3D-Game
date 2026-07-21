@@ -8,15 +8,25 @@ enum TimeMode {
 	NIGHT,
 }
 
+enum RenderQuality {
+	STANDARD,
+	LOW,
+}
+
 const MINUTES_PER_DAY := 1440.0
 const DAY_PRESET_MINUTES := 12.0 * 60.0
 const SUNSET_PRESET_MINUTES := 18.0 * 60.0 + 30.0
 const NIGHT_PRESET_MINUTES := 23.0 * 60.0
 const TIME_MODE_COUNT := 4
+const RENDER_QUALITY_COUNT := 2
+
+const STANDARD_SHADOW_DISTANCE := 180.0
+const LOW_SHADOW_DISTANCE := 96.0
 
 @export var minutes_per_real_second := 0.35
 var minutes := 16.0 * 60.0 + 35.0
 var time_mode: TimeMode = TimeMode.AUTO
+var render_quality: RenderQuality = RenderQuality.STANDARD
 var environment: Environment
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
@@ -68,7 +78,7 @@ func setup(world_root: Node3D) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 180.0
+	sun.directional_shadow_max_distance = STANDARD_SHADOW_DISTANCE
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_split_1 = 0.08
 	sun.directional_shadow_split_2 = 0.22
@@ -84,6 +94,7 @@ func setup(world_root: Node3D) -> void:
 	moon.light_energy = 0.0
 	moon.shadow_enabled = false
 	world_root.add_child(moon)
+	_apply_render_quality()
 	_apply_environment()
 
 
@@ -98,6 +109,19 @@ func _process(delta: float) -> void:
 
 func cycle_time_mode() -> void:
 	set_time_mode((time_mode + 1) % TIME_MODE_COUNT)
+
+
+func cycle_render_quality() -> void:
+	set_render_quality((render_quality + 1) % RENDER_QUALITY_COUNT)
+
+
+func set_render_quality(quality: RenderQuality) -> void:
+	render_quality = quality
+	_apply_render_quality()
+
+
+func render_quality_name() -> String:
+	return "LOW" if render_quality == RenderQuality.LOW else "STANDARD"
 
 
 func set_time_mode(mode: TimeMode) -> void:
@@ -145,6 +169,17 @@ func _preset_minutes(mode: TimeMode) -> float:
 		TimeMode.NIGHT:
 			return NIGHT_PRESET_MINUTES
 	return _automatic_minutes
+
+
+func _apply_render_quality() -> void:
+	if not environment or not sun:
+		return
+	var low_quality := render_quality == RenderQuality.LOW
+	# Preserve the standard art direction; low mode removes only the expensive passes.
+	environment.ssao_enabled = not low_quality
+	environment.ssil_enabled = not low_quality
+	sun.directional_shadow_max_distance = LOW_SHADOW_DISTANCE if low_quality else STANDARD_SHADOW_DISTANCE
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if low_quality else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 
 
 func _apply_environment() -> void:

@@ -26,7 +26,7 @@ func _physics_process(delta: float) -> void:
 	_time_since_crime += delta
 	var police_has_sight := false
 	for responder in responders:
-		if is_instance_valid(responder) and responder.active and responder.global_position.distance_to(player.global_position) < 30.0:
+		if _responder_has_sight(responder):
 			police_has_sight = true
 			last_witnessed_position = player.global_position
 			break
@@ -88,6 +88,10 @@ func _update_level() -> void:
 
 
 func _sync_responders() -> void:
+	pedestrians.prune_invalid_agents()
+	for index in range(responders.size() - 1, -1, -1):
+		if not is_instance_valid(responders[index]):
+			responders.remove_at(index)
 	var desired := mini(level, 3)
 	while responders.size() < desired:
 		_spawn_responder(responders.size())
@@ -111,3 +115,15 @@ func _spawn_responder(index: int) -> void:
 	responder.alerted = true
 	responders.append(responder)
 	pedestrians.agents.append(responder)
+
+
+func _responder_has_sight(responder: PedestrianAgent) -> bool:
+	if not is_instance_valid(responder) or not responder.active or not is_instance_valid(player):
+		return false
+	if responder.global_position.distance_to(player.global_position) >= 30.0:
+		return false
+	var origin := responder.global_position + Vector3.UP * 1.35
+	var target := player.global_position + Vector3.UP
+	var query := PhysicsRayQueryParameters3D.create(origin, target, 1)
+	query.collide_with_areas = false
+	return responder.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
