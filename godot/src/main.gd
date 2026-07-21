@@ -84,7 +84,7 @@ func _ready() -> void:
 
 	save_system = SaveSystem.new()
 	add_child(save_system)
-	save_system.setup(player, day_night, combat, interactions, wanted, missions, _snapshot_driving_state, _restore_driving_state)
+	save_system.setup(player, day_night, combat, interactions, wanted, missions, _snapshot_driving_state, _restore_driving_state, _can_restore_driving_state)
 	save_system.notification_requested.connect(hud.show_notification)
 
 
@@ -196,6 +196,19 @@ func _restore_driving_state(data: Dictionary) -> bool:
 	player.global_position = position
 	player.rotation.y = target_vehicle.rotation.y
 	return true
+
+
+func _can_restore_driving_state(data: Dictionary) -> bool:
+	if not bool(data.get("active", false)):
+		return true
+	var vehicle_index := int(data.get("vehicle_index", -1))
+	var vehicles := traffic.get_enterable_vehicles()
+	if vehicle_index < 0 or vehicle_index >= vehicles.size():
+		return false
+	var position: Vector3 = _vector_from_save(data.get("position", []))
+	var linear_velocity: Vector3 = _vector_from_save(data.get("linear_velocity", []))
+	var angular_velocity: Vector3 = _vector_from_save(data.get("angular_velocity", []))
+	return position.is_finite() and linear_velocity.is_finite() and angular_velocity.is_finite()
 
 
 func _restore_on_foot_state() -> void:

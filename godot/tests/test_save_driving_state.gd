@@ -36,6 +36,7 @@ func _run() -> void:
 	_assert(game.save_system.apply_snapshot(driving_save), "Driving save loads")
 	_assert(game.current_vehicle == game.vehicle and game.vehicle.player_controlled, "Load restores vehicle control")
 	_assert(not game.player.control_enabled and not game.player.visible, "Load disables on-foot player control while driving")
+	_assert((game.player.collision_layer & (1 << 1)) == 0, "Hidden driver no longer blocks traffic or vehicles")
 	_assert(game.camera_rig.target == game.vehicle and game.camera_rig.driving_mode, "Load restores driving camera target")
 	_assert(game.hud.vehicle == game.vehicle, "Load restores vehicle HUD target")
 	_assert(game.vehicle.global_position.distance_to(saved_position) < 0.01, "Load restores vehicle location")
@@ -49,7 +50,15 @@ func _run() -> void:
 	game.vehicle.angular_velocity = Vector3.ZERO
 	_assert(game.save_system.apply_snapshot(legacy_save), "Legacy SaveGameV1 without driving state loads")
 	_assert(game.current_vehicle == null and game.player.control_enabled and game.player.visible, "Legacy save restores on-foot control")
+	_assert((game.player.collision_layer & (1 << 1)) != 0, "On-foot player restores collision participation")
 	_assert(game.camera_rig.target == game.player and not game.camera_rig.driving_mode, "Legacy save restores on-foot camera")
+
+	var state_before_invalid_load: Vector3 = game.player.global_position
+	var invalid_driving_save := legacy_save.duplicate(true)
+	invalid_driving_save["player"]["position"] = [72.0, 0.25, -72.0]
+	invalid_driving_save["driving"] = {"active": true, "vehicle_index": 999, "position": [72.0, 0.0, -72.0], "linear_velocity": [0.0, 0.0, 0.0], "angular_velocity": [0.0, 0.0, 0.0]}
+	_assert(not game.save_system.apply_snapshot(invalid_driving_save), "Invalid driving save is rejected")
+	_assert(game.player.global_position.distance_to(state_before_invalid_load) < 0.01, "Rejected driving save leaves live player state unchanged")
 
 	game.queue_free()
 	await process_frame

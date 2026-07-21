@@ -68,6 +68,9 @@ func _physics_process(delta: float) -> void:
 func set_control_active(active: bool) -> void:
 	control_enabled = active
 	visible = active
+	# A hidden driver must not remain as an invisible traffic obstacle at the
+	# position where they entered the vehicle.
+	set_collision_layer_value(2, active)
 	set_physics_process(active)
 	if not active:
 		velocity = Vector3.ZERO

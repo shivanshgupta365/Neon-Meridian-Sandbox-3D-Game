@@ -15,9 +15,10 @@ var wanted: WantedSystem
 var mission: MissionSystem
 var driving_state_provider: Callable
 var driving_state_restorer: Callable
+var driving_state_validator: Callable
 
 
-func setup(player_value: RookController, day_night_value: DayNightSystem, combat_value: CombatSystem, interaction_value: WorldInteractionSystem, wanted_value: WantedSystem, mission_value: MissionSystem, driving_state_provider_value: Callable = Callable(), driving_state_restorer_value: Callable = Callable()) -> void:
+func setup(player_value: RookController, day_night_value: DayNightSystem, combat_value: CombatSystem, interaction_value: WorldInteractionSystem, wanted_value: WantedSystem, mission_value: MissionSystem, driving_state_provider_value: Callable = Callable(), driving_state_restorer_value: Callable = Callable(), driving_state_validator_value: Callable = Callable()) -> void:
 	player = player_value
 	day_night = day_night_value
 	combat = combat_value
@@ -26,6 +27,7 @@ func setup(player_value: RookController, day_night_value: DayNightSystem, combat
 	mission = mission_value
 	driving_state_provider = driving_state_provider_value
 	driving_state_restorer = driving_state_restorer_value
+	driving_state_validator = driving_state_validator_value
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -56,7 +58,7 @@ func snapshot() -> Dictionary:
 
 
 func apply_snapshot(data: Dictionary) -> bool:
-	if int(data.get("version", 0)) != SAVE_VERSION:
+	if not _is_valid_snapshot(data):
 		return false
 	var player_data := data.get("player", {}) as Dictionary
 	var position_data := player_data.get("position", []) as Array
@@ -77,6 +79,37 @@ func apply_snapshot(data: Dictionary) -> bool:
 		if not driving_data is Dictionary or not bool(driving_state_restorer.call(driving_data as Dictionary)):
 			return false
 	return true
+
+
+func _is_valid_snapshot(data: Dictionary) -> bool:
+	if int(data.get("version", 0)) != SAVE_VERSION:
+		return false
+	var player_data: Variant = data.get("player", {})
+	if not player_data is Dictionary:
+		return false
+	var position_data: Variant = (player_data as Dictionary).get("position", [])
+	if not position_data is Array or (position_data as Array).size() != 3:
+		return false
+	for component in position_data as Array:
+		if not _is_finite_number(component):
+			return false
+	if not _is_finite_number((player_data as Dictionary).get("yaw", 0.0)) or not _is_finite_number((player_data as Dictionary).get("health", 0.0)):
+		return false
+	if not _is_finite_number(data.get("time_minutes", 0.0)):
+		return false
+	for key in ["combat", "economy", "wanted", "mission"]:
+		if data.has(key) and not data[key] is Dictionary:
+			return false
+	var driving_data: Variant = data.get("driving", {})
+	if not driving_data is Dictionary:
+		return false
+	if driving_state_validator.is_valid() and not driving_state_validator.call(driving_data as Dictionary):
+		return false
+	return true
+
+
+func _is_finite_number(value: Variant) -> bool:
+	return (value is float or value is int) and is_finite(float(value))
 
 
 func save_game() -> bool:
