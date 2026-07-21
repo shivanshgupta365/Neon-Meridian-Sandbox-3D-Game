@@ -18,6 +18,8 @@ var _attack_cooldown := 0.0
 var _respawn_time := 0.0
 var _spawn_position := Vector3.ZERO
 var mission_identity := StringName()
+var faction_name := "CIVIC"
+var schedule_phase := "DAY SHIFT"
 var _visual: Node3D
 var _left_arm: Node3D
 var _right_arm: Node3D
@@ -30,6 +32,7 @@ var _stride_time := 0.0
 func configure(profile_index: int, hostile_value: bool, player_value: RookController, route: Array[Vector3]) -> void:
 	hostile = hostile_value
 	mission_identity = StringName("viper_%d" % profile_index) if hostile else StringName()
+	faction_name = "MERIDIAN VIPERS" if hostile else ["BEACH CREW", "MARKET REGULAR", "OFFICE SHIFT", "NIGHT WALKER"][profile_index % 4]
 	player = player_value
 	waypoints = route
 	if not waypoints.is_empty():
@@ -126,6 +129,30 @@ func apply_damage(amount: float, hit_direction := Vector3.ZERO) -> void:
 func set_role_color(color: Color) -> void:
 	if _shirt_material:
 		_shirt_material.albedo_color = color
+
+
+func set_schedule_for_minutes(minutes: float) -> void:
+	if hostile:
+		schedule_phase = "WATCHING THE STREETS"
+		return
+	var hour := minutes / 60.0
+	if hour >= 22.0 or hour < 6.0:
+		schedule_phase = "NIGHT SHIFT"
+		movement_speed = 1.55
+	elif hour >= 17.0:
+		schedule_phase = "EVENING WALK"
+		movement_speed = 2.0
+	else:
+		schedule_phase = "DAY SHIFT"
+		movement_speed = 2.2
+
+
+func ambient_line() -> String:
+	if hostile:
+		return "VIPERS CONTROL THIS BLOCK" if not alerted else "MOVE, NOW."
+	if panic_time > 0.0:
+		return "POLICE! GET OUT OF HERE!"
+	return "%s // %s" % [faction_name, schedule_phase]
 
 
 func _route_target() -> Vector3:

@@ -10,8 +10,13 @@ var player: RookController
 var world_root: Node3D
 var pedestrians: PedestrianSystem
 var responders: Array[PedestrianAgent] = []
+var searching := false
+var search_radius := 0.0
+var roadblock_active := false
+var roadblock_position := Vector3.ZERO
 var _time_since_crime := 999.0
 var _last_level := 0
+var _roadblock_visual: Node3D
 
 
 func setup(root_value: Node3D, player_value: RookController, pedestrian_value: PedestrianSystem, combat: CombatSystem) -> void:
@@ -20,6 +25,7 @@ func setup(root_value: Node3D, player_value: RookController, pedestrian_value: P
 	pedestrians = pedestrian_value
 	combat.weapon_fired.connect(_on_weapon_fired)
 	combat.target_damaged.connect(_on_target_damaged)
+	heat_changed.connect(pedestrians.react_to_wanted)
 
 
 func _physics_process(delta: float) -> void:
@@ -32,7 +38,10 @@ func _physics_process(delta: float) -> void:
 			break
 	if heat > 0.0 and _time_since_crime > 7.0 and not police_has_sight:
 		heat = maxf(heat - 9.0 * delta, 0.0)
+	searching = heat > 0.0 and not police_has_sight
+	search_radius = clampf(32.0 + level * 18.0 + minf(_time_since_crime, 20.0) * 1.5, 32.0, 115.0) if searching else 0.0
 	_update_level()
+	_sync_roadblock()
 
 
 func add_heat(amount: float, witnessed_position: Vector3) -> void:
@@ -45,6 +54,9 @@ func add_heat(amount: float, witnessed_position: Vector3) -> void:
 func clear_heat() -> void:
 	heat = 0.0
 	_update_level()
+	searching = false
+	search_radius = 0.0
+	_sync_roadblock()
 
 
 func serialize() -> Dictionary:
@@ -127,3 +139,43 @@ func _responder_has_sight(responder: PedestrianAgent) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(origin, target, 1)
 	query.collide_with_areas = false
 	return responder.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func search_feedback() -> String:
+	if level <= 0:
+		return "CLEAR"
+	if searching:
+		return "SEARCH ZONE %.0fm" % search_radius
+	return "POLICE HAVE SIGHT"
+
+
+func _sync_roadblock() -> void:
+	roadblock_active = level >= 2
+	if not roadblock_active:
+		if is_instance_valid(_roadblock_visual):
+			_roadblock_visual.visible = false
+		return
+	roadblock_position = last_witnessed_position + Vector3(0.0, 0.15, 14.0)
+	if not is_instance_valid(_roadblock_visual):
+		_build_roadblock_visual()
+	_roadblock_visual.global_position = roadblock_position
+	_roadblock_visual.visible = true
+
+
+func _build_roadblock_visual() -> void:
+	_roadblock_visual = Node3D.new()
+	_roadblock_visual.name = "PoliceRoadblockTelegraph"
+	world_root.add_child(_roadblock_visual)
+	for x in [-2.0, 0.0, 2.0]:
+		var barrier := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(1.65, 0.75, 0.22)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("f1c94f")
+		material.emission_enabled = true
+		material.emission = Color("ff6a4a")
+		material.emission_energy_multiplier = 1.8
+		box.material = material
+		barrier.mesh = box
+		barrier.position = Vector3(x, 0.38, 0.0)
+		_roadblock_visual.add_child(barrier)

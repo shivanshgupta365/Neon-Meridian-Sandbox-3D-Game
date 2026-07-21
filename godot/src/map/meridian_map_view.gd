@@ -62,6 +62,8 @@ func _draw() -> void:
 		for responder in wanted.responders:
 			if is_instance_valid(responder):
 				_draw_icon(responder.global_position, Color("4f8fff"), 4.0)
+		if wanted.roadblock_active:
+			_draw_icon(wanted.roadblock_position, Color("ff784f"), 5.0)
 	_draw_player()
 	_draw_frame()
 

@@ -15,6 +15,7 @@ var magazine := MAGAZINE_SIZE
 var reserve_ammo := 48
 var aiming := false
 var enabled := true
+var aim_assist_enabled := true
 var reloading := false
 var last_hit: Object
 var _cooldown := 0.0
@@ -66,7 +67,27 @@ func fire_from_camera() -> Object:
 		return null
 	var origin := camera_rig.camera.global_position
 	var direction := -camera_rig.camera.global_transform.basis.z
+	if aim_assist_enabled:
+		direction = _assisted_direction(camera_rig.camera.global_position, direction)
 	return fire_ray(origin, direction, true)
+
+
+func _assisted_direction(origin: Vector3, direction: Vector3) -> Vector3:
+	var best_direction := direction.normalized()
+	var best_score := 0.965
+	for agent in pedestrians.get_active_agents():
+		if not agent.hostile:
+			continue
+		var offset := agent.global_position + Vector3.UP * 1.1 - origin
+		var distance := offset.length()
+		if distance < 0.1 or distance > MAX_RANGE:
+			continue
+		var candidate := offset / distance
+		var score := candidate.dot(best_direction)
+		if score > best_score:
+			best_score = score
+			best_direction = candidate
+	return best_direction
 
 
 func fire_ray(origin: Vector3, direction: Vector3, consume_ammo := true) -> Object:

@@ -5,6 +5,7 @@ extends Node3D
 @export var on_foot_distance := 6.5
 @export var driving_distance := 8.8
 @export var mouse_sensitivity := 0.0028
+@export var controller_look_sensitivity := 2.1
 
 var target: Node3D
 var target_height := 1.45
@@ -14,6 +15,7 @@ var yaw := -0.72
 var pitch := -0.22
 var desired_distance := 6.5
 var current_distance := 6.5
+var accessibility_sensitivity_multiplier := 1.0
 var _pivot: Node3D
 var _spring: SpringArm3D
 var camera: Camera3D
@@ -44,8 +46,8 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * mouse_sensitivity
-		pitch = clamp(pitch - event.relative.y * mouse_sensitivity, -1.05, 0.24)
+		yaw -= event.relative.x * mouse_sensitivity * accessibility_sensitivity_multiplier
+		pitch = clamp(pitch - event.relative.y * mouse_sensitivity * accessibility_sensitivity_multiplier, -1.05, 0.24)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			desired_distance = maxf(desired_distance - 0.55, 4.2)
@@ -58,6 +60,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target) or not is_instance_valid(_pivot) or not is_instance_valid(_spring) or not is_instance_valid(camera):
 		return
+	var controller_look := Vector2(
+		Input.get_action_strength("look_right") - Input.get_action_strength("look_left"),
+		Input.get_action_strength("look_down") - Input.get_action_strength("look_up")
+	)
+	if controller_look.length_squared() > 0.0025:
+		yaw -= controller_look.x * controller_look_sensitivity * accessibility_sensitivity_multiplier * delta
+		pitch = clamp(pitch - controller_look.y * controller_look_sensitivity * accessibility_sensitivity_multiplier * delta, -1.05, 0.24)
 	var anchor := target.global_position + Vector3.UP * target_height
 	var response := 1.0 - exp(-follow_response * delta)
 	global_position = global_position.lerp(anchor, response)

@@ -16,9 +16,11 @@ var mission: MissionSystem
 var driving_state_provider: Callable
 var driving_state_restorer: Callable
 var driving_state_validator: Callable
+var sandbox: SandboxProgressionSystem
+var accessibility: AccessibilitySystem
 
 
-func setup(player_value: RookController, day_night_value: DayNightSystem, combat_value: CombatSystem, interaction_value: WorldInteractionSystem, wanted_value: WantedSystem, mission_value: MissionSystem, driving_state_provider_value: Callable = Callable(), driving_state_restorer_value: Callable = Callable(), driving_state_validator_value: Callable = Callable()) -> void:
+func setup(player_value: RookController, day_night_value: DayNightSystem, combat_value: CombatSystem, interaction_value: WorldInteractionSystem, wanted_value: WantedSystem, mission_value: MissionSystem, driving_state_provider_value: Callable = Callable(), driving_state_restorer_value: Callable = Callable(), driving_state_validator_value: Callable = Callable(), sandbox_value: SandboxProgressionSystem = null, accessibility_value: AccessibilitySystem = null) -> void:
 	player = player_value
 	day_night = day_night_value
 	combat = combat_value
@@ -28,6 +30,8 @@ func setup(player_value: RookController, day_night_value: DayNightSystem, combat
 	driving_state_provider = driving_state_provider_value
 	driving_state_restorer = driving_state_restorer_value
 	driving_state_validator = driving_state_validator_value
+	sandbox = sandbox_value
+	accessibility = accessibility_value
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -52,6 +56,10 @@ func snapshot() -> Dictionary:
 		"wanted": wanted.serialize(),
 		"mission": mission.serialize(),
 	}
+	if is_instance_valid(sandbox):
+		data["sandbox"] = sandbox.serialize()
+	if is_instance_valid(accessibility):
+		data["accessibility"] = accessibility.serialize()
 	if driving_state_provider.is_valid():
 		data["driving"] = driving_state_provider.call()
 	return data
@@ -73,6 +81,10 @@ func apply_snapshot(data: Dictionary) -> bool:
 	interactions.apply_save(data.get("economy", {}) as Dictionary)
 	wanted.apply_save(data.get("wanted", {}) as Dictionary)
 	mission.apply_save(data.get("mission", {}) as Dictionary)
+	if is_instance_valid(sandbox):
+		sandbox.apply_save(data.get("sandbox", {}) as Dictionary)
+	if is_instance_valid(accessibility):
+		accessibility.apply_save(data.get("accessibility", {}) as Dictionary)
 	# SaveGameV1 files predate the optional driving section and remain valid on-foot saves.
 	var driving_data: Variant = data.get("driving", {})
 	if driving_state_restorer.is_valid():
@@ -97,7 +109,7 @@ func _is_valid_snapshot(data: Dictionary) -> bool:
 		return false
 	if not _is_finite_number(data.get("time_minutes", 0.0)):
 		return false
-	for key in ["combat", "economy", "wanted", "mission"]:
+	for key in ["combat", "economy", "wanted", "mission", "sandbox", "accessibility"]:
 		if data.has(key) and not data[key] is Dictionary:
 			return false
 	var driving_data: Variant = data.get("driving", {})

@@ -10,10 +10,13 @@ var pedestrians: PedestrianSystem
 var missions: MissionSystem
 var wanted: WantedSystem
 var interactions: WorldInteractionSystem
+var sandbox: SandboxProgressionSystem
+var accessibility: AccessibilitySystem
 var mode_label: Label
 var speed_label: Label
 var clock_label: Label
 var quality_label: Label
+var accessibility_label: Label
 var prompt_label: Label
 var debug_label: Label
 var health_label: Label
@@ -25,6 +28,8 @@ var wanted_label: Label
 var money_label: Label
 var notification_label: Label
 var notification_backdrop: Panel
+var phone_panel: Panel
+var phone_label: Label
 var _notification_time := 0.0
 var show_debug_telemetry := false
 
@@ -46,7 +51,9 @@ func _process(_delta: float) -> void:
 	mode_label.text = "DRIVING" if driving else "ON FOOT"
 	speed_label.text = "%03d km/h" % int(abs(vehicle.forward_speed()) * 3.6) if driving else ""
 	clock_label.text = "TIME %s  //  %s  //  %s" % [day_night.mode_name(), day_night.formatted_time(), day_night.phase_name()]
-	quality_label.text = "QUALITY %s  //  F2 TOGGLE" % day_night.render_quality_name()
+	quality_label.text = "QUALITY %s  //  CMD+SHIFT+TAB" % day_night.render_quality_name()
+	if accessibility:
+		accessibility_label.text = "ACCESS  %s" % accessibility.summary()
 	health_label.text = "HEALTH  %03d" % int(player.health)
 	ammo_label.text = combat.ammo_text()
 	ammo_label.visible = not driving
@@ -55,10 +62,13 @@ func _process(_delta: float) -> void:
 		mission_title_label.text = missions.title()
 		objective_label.text = missions.objective()
 	if wanted:
-		wanted_label.text = "WANTED  %s" % ("*".repeat(wanted.level) if wanted.level > 0 else "CLEAR")
+		wanted_label.text = "WANTED  %s  //  %s" % ["*".repeat(wanted.level) if wanted.level > 0 else "CLEAR", wanted.search_feedback()]
 		wanted_label.add_theme_color_override("font_color", Color("ff626d") if wanted.level > 0 else Color("77dcb2"))
 	if interactions:
 		money_label.text = "$%05d" % interactions.money
+	if sandbox:
+		phone_panel.visible = sandbox.phone_open
+		phone_label.text = sandbox.phone_detail()
 	_notification_time = maxf(_notification_time - _delta, 0.0)
 	notification_label.visible = _notification_time > 0.0
 	notification_backdrop.visible = notification_label.visible
@@ -66,7 +76,9 @@ func _process(_delta: float) -> void:
 	debug_label.visible = show_debug_telemetry
 	if show_debug_telemetry:
 		debug_label.text = "POSITION  %6.1f  %5.1f  %6.1f\nFORWARD AXIS  -Z  //  NPC %02d\nPHYSICS  60 HZ / JOLT" % [target_position.x, target_position.y, target_position.z, pedestrians.get_active_agents().size()]
-	if driving:
+	if sandbox and sandbox.phone_open:
+		prompt_label.text = "TAB SELECT CONTACT   ENTER ACCEPT   P CLOSE PHONE"
+	elif driving:
 		prompt_label.text = "E  EXIT VEHICLE"
 	else:
 		var interaction_prompt := interactions.prompt_text() if interactions else ""
@@ -83,8 +95,13 @@ func bind_progression(mission_value: MissionSystem, wanted_value: WantedSystem, 
 	interactions = interaction_value
 
 
+func bind_sandbox(sandbox_value: SandboxProgressionSystem, accessibility_value: AccessibilitySystem) -> void:
+	sandbox = sandbox_value
+	accessibility = accessibility_value
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F2:
+	if event is InputEventKey and event.pressed and not event.echo and (event.physical_keycode == KEY_F2 or (event.physical_keycode == KEY_TAB and event.shift_pressed and (event.meta_pressed or event.ctrl_pressed))):
 		day_night.cycle_render_quality()
 		get_viewport().set_input_as_handled()
 
@@ -122,11 +139,17 @@ func _build_ui() -> void:
 	clock_label.position = Vector2(12, 12)
 	clock_label.size = Vector2(356, 30)
 	clock_panel.add_child(clock_label)
-	quality_label = _label("QUALITY STANDARD  //  F2 TOGGLE", 13, Color("71e7ed"))
+	quality_label = _label("QUALITY STANDARD  //  CMD+SHIFT+TAB", 13, Color("71e7ed"))
 	quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	quality_label.position = Vector2(12, 43)
 	quality_label.size = Vector2(356, 24)
 	clock_panel.add_child(quality_label)
+	accessibility_label = _label("ACCESS  CAM STANDARD  //  AIM ON", 12, Color("bed3e5"))
+	accessibility_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	accessibility_label.position = Vector2(12, 65)
+	accessibility_label.size = Vector2(356, 20)
+	clock_panel.add_child(accessibility_label)
+	clock_panel.size.y = 102
 
 	var mission_panel := _panel(Vector2(28, 150), Vector2(430, 94), Color(0.025, 0.04, 0.09, 0.86))
 	add_child(mission_panel)
@@ -154,11 +177,21 @@ func _build_ui() -> void:
 	money_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(money_label)
 
-	var controls := _panel(Vector2(28, -174), Vector2(360, 146), Color(0.025, 0.04, 0.09, 0.84), false, true)
+	var controls := _panel(Vector2(28, -206), Vector2(420, 178), Color(0.025, 0.04, 0.09, 0.84), false, true)
 	add_child(controls)
-	var controls_label := _label("WASD MOVE / DRIVE   RMB AIM   LMB FIRE\nR RELOAD   Q MELEE   F INTERACT   M MAP\nSHIFT SPRINT   SPACE JUMP / BRAKE\nE ENTER / EXIT   F5 SAVE   F9 LOAD\nT TIME  AUTO / DAY / SUNSET / NIGHT   F2 QUALITY", 14, Color("dbe6f4"))
+	var controls_label := _label("WASD / LEFT STICK MOVE   RMB / LB AIM   LMB / RB FIRE\nR RELOAD   Q MELEE   F INTERACT   M MAP   P PHONE\nSHIFT SPRINT   SPACE / A JUMP OR BRAKE   E / Y ENTER\nF5 SAVE   F9 LOAD   BACKSPACE RETRY MISSION\nT TIME   CMD+SHIFT+TAB QUALITY   ] CAMERA   [ AIM ASSIST", 13, Color("dbe6f4"))
 	controls_label.position = Vector2(18, 15)
 	controls.add_child(controls_label)
+
+	phone_panel = _panel(Vector2(-300, -164), Vector2(600, 132), Color(0.015, 0.03, 0.075, 0.94), false, true)
+	phone_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	phone_panel.visible = false
+	add_child(phone_panel)
+	phone_label = _label("PHONE", 16, Color("71e7ed"))
+	phone_label.position = Vector2(20, 18)
+	phone_label.size = Vector2(560, 94)
+	phone_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	phone_panel.add_child(phone_label)
 
 	var prompt_backdrop := _panel(Vector2(-236, -82), Vector2(472, 50), Color(0.025, 0.04, 0.09, 0.82), false, true)
 	add_child(prompt_backdrop)

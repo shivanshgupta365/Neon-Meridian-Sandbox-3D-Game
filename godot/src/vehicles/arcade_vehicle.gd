@@ -1,6 +1,10 @@
 class_name ArcadeVehicle
 extends RigidBody3D
 
+const PAINT_PRESETS := [Color("d43173"), Color("1d73d5"), Color("e8d7b2"), Color("1d9b74"), Color("171b26")]
+const PAINT_NAMES := ["NEON ROSE", "OCEAN BLUE", "PEARL", "PALM GREEN", "MIDNIGHT"]
+const HANDLING_PRESETS := ["BALANCED", "STREET", "DRIFT"]
+
 @export var engine_acceleration := 13.0
 @export var reverse_acceleration := 8.0
 @export var brake_acceleration := 22.0
@@ -15,6 +19,11 @@ var traffic_controlled := false
 var ai_throttle := 0.0
 var ai_steer_left := 0.0
 var steering_visual := 0.0
+var vehicle_id := "neon_sedan"
+var owned := false
+var paint_index := 0
+var handling_index := 0
+var integrity := 100.0
 var _wheels: Array[Node3D] = []
 var _front_wheels: Array[Node3D] = []
 
@@ -36,6 +45,8 @@ func _ready() -> void:
 	set_collision_mask_value(3, true)
 	_build_collision()
 	_build_original_visual()
+	apply_handling_preset(handling_index)
+	set_paint_preset(paint_index)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -129,6 +140,57 @@ func set_body_color(color: Color) -> void:
 			var copy := source.duplicate() as StandardMaterial3D
 			copy.albedo_color = color
 			mesh_node.set_surface_override_material(0, copy)
+
+
+func claim_ownership() -> void:
+	owned = true
+
+
+func set_paint_preset(index: int) -> void:
+	paint_index = posmod(index, PAINT_PRESETS.size())
+	set_body_color(PAINT_PRESETS[paint_index])
+
+
+func cycle_paint() -> String:
+	set_paint_preset(paint_index + 1)
+	return PAINT_NAMES[paint_index]
+
+
+func apply_handling_preset(index: int) -> void:
+	handling_index = posmod(index, HANDLING_PRESETS.size())
+	match handling_index:
+		1:
+			engine_acceleration = 15.5
+			brake_acceleration = 24.0
+			lateral_grip = 9.6
+			steering_response = 3.45
+		2:
+			engine_acceleration = 14.2
+			brake_acceleration = 20.0
+			lateral_grip = 5.8
+			steering_response = 3.8
+		_:
+			engine_acceleration = 13.0
+			brake_acceleration = 22.0
+			lateral_grip = 8.5
+			steering_response = 3.2
+
+
+func cycle_handling() -> String:
+	apply_handling_preset(handling_index + 1)
+	return HANDLING_PRESETS[handling_index]
+
+
+func repair() -> void:
+	integrity = 100.0
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	rotation.x = 0.0
+	rotation.z = 0.0
+
+
+func garage_summary() -> String:
+	return "%s  //  %s  //  %s" % ["OWNED" if owned else "UNREGISTERED", PAINT_NAMES[paint_index], HANDLING_PRESETS[handling_index]]
 
 
 func forward_speed() -> float:

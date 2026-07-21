@@ -1,6 +1,8 @@
 class_name RookController
 extends CharacterBody3D
 
+signal incapacitated
+
 @export var walk_speed := 5.0
 @export var run_speed := 8.5
 @export var acceleration := 24.0
@@ -89,6 +91,7 @@ func apply_damage(amount: float, _hit_direction := Vector3.ZERO) -> void:
 		health = max_health
 		global_position = Vector3(-43.0, 0.25, 24.0)
 		velocity = Vector3.ZERO
+		incapacitated.emit()
 
 
 func get_weapon_mount() -> Node3D:

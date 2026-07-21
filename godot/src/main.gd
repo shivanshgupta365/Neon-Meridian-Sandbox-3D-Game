@@ -14,6 +14,8 @@ var wanted: WantedSystem
 var missions: MissionSystem
 var map_system: MapSystem
 var save_system: SaveSystem
+var sandbox: SandboxProgressionSystem
+var accessibility: AccessibilitySystem
 var current_vehicle: ArcadeVehicle
 
 const MAX_EXIT_SPEED := 3.0
@@ -31,10 +33,12 @@ func _ready() -> void:
 	player = RookController.new()
 	player.position = Vector3(-43.0, 0.25, 24.0)
 	add_child(player)
+	district.set_detail_anchor(player)
 
 	pedestrians = PedestrianSystem.new()
 	add_child(pedestrians)
 	pedestrians.setup(self, player)
+	pedestrians.set_time_provider(_get_city_minutes)
 
 	vehicle = ArcadeVehicle.new()
 	# Keep the first enterable sedan in a marked bay, not in the opening camera lane.
@@ -61,6 +65,14 @@ func _ready() -> void:
 	add_child(interactions)
 	interactions.setup(player, combat, _get_current_vehicle)
 
+	sandbox = SandboxProgressionSystem.new()
+	add_child(sandbox)
+	sandbox.setup(player, _get_active_actor, interactions)
+
+	accessibility = AccessibilitySystem.new()
+	add_child(accessibility)
+	accessibility.setup(camera_rig, combat)
+
 	wanted = WantedSystem.new()
 	add_child(wanted)
 	wanted.setup(self, player, pedestrians, combat)
@@ -78,19 +90,24 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(player, vehicle, day_night, camera_rig, combat, pedestrians)
 	hud.bind_progression(missions, wanted, interactions)
+	hud.bind_sandbox(sandbox, accessibility)
 	combat.hud = hud
 	interactions.notification_requested.connect(hud.show_notification)
 	missions.notification_requested.connect(hud.show_notification)
+	sandbox.notification_requested.connect(hud.show_notification)
+	accessibility.settings_changed.connect(hud.show_notification)
 
 	save_system = SaveSystem.new()
 	add_child(save_system)
-	save_system.setup(player, day_night, combat, interactions, wanted, missions, _snapshot_driving_state, _restore_driving_state, _can_restore_driving_state)
+	save_system.setup(player, day_night, combat, interactions, wanted, missions, _snapshot_driving_state, _restore_driving_state, _can_restore_driving_state, sandbox, accessibility)
 	save_system.notification_requested.connect(hud.show_notification)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("cycle_time_mode"):
 		day_night.cycle_time_mode()
+	if event.is_action_pressed("restart_mission"):
+		missions.restart_from_checkpoint("MANUAL RETRY")
 	if event.is_action_pressed("enter_exit_vehicle"):
 		if current_vehicle and current_vehicle.player_controlled:
 			_exit_vehicle()
@@ -241,6 +258,10 @@ func _get_active_actor() -> Node3D:
 	return player
 
 
+func _get_city_minutes() -> float:
+	return day_night.minutes if is_instance_valid(day_night) else 720.0
+
+
 func _bind_map_active_actor_provider() -> void:
 	map_system.set_active_target_provider(Callable(self, "_get_active_actor"))
 
@@ -270,11 +291,41 @@ func _configure_input_map() -> void:
 	_add_key_action("melee", KEY_Q)
 	_add_key_action("map_toggle", KEY_M)
 	_add_key_action("cycle_time_mode", KEY_T)
+	_add_key_action("phone_toggle", KEY_P)
+	_add_key_action("phone_next", KEY_TAB)
+	_add_key_action("contract_accept", KEY_ENTER)
+	_add_key_action("restart_mission", KEY_BACKSPACE)
+	_add_key_action("accessibility_cycle_camera", KEY_BRACKETRIGHT)
+	_add_key_action("accessibility_toggle_aim_assist", KEY_BRACKETLEFT)
+	_add_key_action("garage_paint", KEY_G)
+	_add_key_action("garage_handling", KEY_H)
+	_add_key_action("quality_toggle", KEY_F2)
 	_add_key_action("quick_save", KEY_F5)
 	_add_key_action("quick_load", KEY_F9)
 	_add_key_action("pause_cursor", KEY_ESCAPE)
 	_add_mouse_action("aim", MOUSE_BUTTON_RIGHT)
 	_add_mouse_action("fire", MOUSE_BUTTON_LEFT)
+	_add_joy_axis_action("move_left", JOY_AXIS_LEFT_X, -1.0)
+	_add_joy_axis_action("move_right", JOY_AXIS_LEFT_X, 1.0)
+	_add_joy_axis_action("move_forward", JOY_AXIS_LEFT_Y, -1.0)
+	_add_joy_axis_action("move_back", JOY_AXIS_LEFT_Y, 1.0)
+	_add_joy_axis_action("vehicle_left", JOY_AXIS_LEFT_X, -1.0)
+	_add_joy_axis_action("vehicle_right", JOY_AXIS_LEFT_X, 1.0)
+	_add_joy_axis_action("vehicle_forward", JOY_AXIS_LEFT_Y, -1.0)
+	_add_joy_axis_action("vehicle_back", JOY_AXIS_LEFT_Y, 1.0)
+	_add_joy_axis_action("look_left", JOY_AXIS_RIGHT_X, -1.0)
+	_add_joy_axis_action("look_right", JOY_AXIS_RIGHT_X, 1.0)
+	_add_joy_axis_action("look_up", JOY_AXIS_RIGHT_Y, -1.0)
+	_add_joy_axis_action("look_down", JOY_AXIS_RIGHT_Y, 1.0)
+	_add_joy_button_action("jump_handbrake", JOY_BUTTON_A)
+	_add_joy_button_action("interact", JOY_BUTTON_X)
+	_add_joy_button_action("enter_exit_vehicle", JOY_BUTTON_Y)
+	_add_joy_button_action("melee", JOY_BUTTON_B)
+	_add_joy_button_action("map_toggle", JOY_BUTTON_BACK)
+	_add_joy_button_action("phone_toggle", JOY_BUTTON_DPAD_UP)
+	_add_joy_button_action("reload", JOY_BUTTON_DPAD_RIGHT)
+	_add_joy_button_action("aim", JOY_BUTTON_LEFT_SHOULDER)
+	_add_joy_button_action("fire", JOY_BUTTON_RIGHT_SHOULDER)
 
 
 func _add_key_action(action: StringName, keycode: Key) -> void:
@@ -295,5 +346,28 @@ func _add_mouse_action(action: StringName, button_index: MouseButton) -> void:
 		if existing is InputEventMouseButton and existing.button_index == button_index:
 			return
 	var button := InputEventMouseButton.new()
+	button.button_index = button_index
+	InputMap.action_add_event(action, button)
+
+
+func _add_joy_axis_action(action: StringName, axis: JoyAxis, axis_value: float) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	for existing in InputMap.action_get_events(action):
+		if existing is InputEventJoypadMotion and existing.axis == axis and is_equal_approx(existing.axis_value, axis_value):
+			return
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = axis
+	motion.axis_value = axis_value
+	InputMap.action_add_event(action, motion)
+
+
+func _add_joy_button_action(action: StringName, button_index: JoyButton) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	for existing in InputMap.action_get_events(action):
+		if existing is InputEventJoypadButton and existing.button_index == button_index:
+			return
+	var button := InputEventJoypadButton.new()
 	button.button_index = button_index
 	InputMap.action_add_event(action, button)

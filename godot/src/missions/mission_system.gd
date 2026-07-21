@@ -3,6 +3,7 @@ extends Node3D
 
 signal mission_changed(title: String, objective: String)
 signal notification_requested(message: String)
+signal mission_failed(reason: String)
 
 const CLUB_ENTRANCE := Vector3(53.0, 0.3, -42.0)
 const CHECKPOINTS: Array[Vector3] = [
@@ -21,6 +22,10 @@ var interactions: WorldInteractionSystem
 var wanted: WantedSystem
 var vehicle_provider: Callable
 var _marker: Node3D
+var checkpoint_stage := 0
+var recovery_checkpoint_index := 0
+var checkpoint_position := Vector3(-43.0, 0.25, 24.0)
+var last_failure_reason := ""
 
 
 func setup(player_value: RookController, pedestrian_value: PedestrianSystem, interaction_value: WorldInteractionSystem, wanted_value: WantedSystem, vehicle_provider_value: Callable) -> void:
@@ -31,6 +36,7 @@ func setup(player_value: RookController, pedestrian_value: PedestrianSystem, int
 	vehicle_provider = vehicle_provider_value
 	_build_marker()
 	interactions.interacted.connect(_on_interacted)
+	player.incapacitated.connect(_on_player_incapacitated)
 	for agent in pedestrians.agents:
 		agent.downed.connect(_on_agent_downed)
 	_set_stage(stage, false)
@@ -106,7 +112,15 @@ func serialize() -> Dictionary:
 	var defeated_ids: Array[String] = []
 	for hostile_id in defeated_hostile_ids:
 		defeated_ids.append(str(hostile_id))
-	return {"stage": stage, "checkpoint_index": checkpoint_index, "hostile_defeats": hostile_defeats, "defeated_hostile_ids": defeated_ids}
+	return {
+		"stage": stage,
+		"checkpoint_index": checkpoint_index,
+		"hostile_defeats": hostile_defeats,
+		"defeated_hostile_ids": defeated_ids,
+		"recovery_checkpoint_stage": checkpoint_stage,
+		"recovery_checkpoint_index": recovery_checkpoint_index,
+		"recovery_checkpoint_position": [checkpoint_position.x, checkpoint_position.y, checkpoint_position.z],
+	}
 
 
 func apply_save(data: Dictionary) -> void:
@@ -122,6 +136,11 @@ func apply_save(data: Dictionary) -> void:
 	if saved_ids.is_empty() and hostile_defeats > 0:
 		_restore_legacy_defeated_hostiles()
 	hostile_defeats = max(hostile_defeats, defeated_hostile_ids.size())
+	checkpoint_stage = clampi(int(data.get("recovery_checkpoint_stage", stage)), 0, 6)
+	recovery_checkpoint_index = clampi(int(data.get("recovery_checkpoint_index", checkpoint_index)), 0, CHECKPOINTS.size() - 1)
+	var saved_checkpoint: Array = data.get("recovery_checkpoint_position", []) as Array
+	if saved_checkpoint.size() == 3:
+		checkpoint_position = Vector3(float(saved_checkpoint[0]), float(saved_checkpoint[1]), float(saved_checkpoint[2]))
 	_set_stage(stage, false)
 
 
@@ -145,6 +164,32 @@ func _on_agent_downed(agent: PedestrianAgent) -> void:
 		notification_requested.emit("VIPERS %d / 2" % hostile_defeats)
 
 
+func _on_player_incapacitated() -> void:
+	restart_from_checkpoint("ROOK WAS DOWNED")
+
+
+func restart_from_checkpoint(reason: String) -> void:
+	if stage >= 6:
+		return
+	last_failure_reason = reason
+	stage = checkpoint_stage
+	checkpoint_index = clampi(recovery_checkpoint_index, 0, CHECKPOINTS.size() - 1)
+	var current_vehicle := vehicle_provider.call() as ArcadeVehicle
+	if current_vehicle and checkpoint_stage >= 3:
+		current_vehicle.global_position = checkpoint_position
+		current_vehicle.linear_velocity = Vector3.ZERO
+		current_vehicle.angular_velocity = Vector3.ZERO
+		current_vehicle.sleeping = false
+	else:
+		player.global_position = checkpoint_position
+		player.velocity = Vector3.ZERO
+	if checkpoint_stage < 5:
+		wanted.clear_heat()
+	_set_stage(stage, false)
+	mission_failed.emit(reason)
+	notification_requested.emit("MISSION RESTARTED  //  %s" % reason)
+
+
 func _restore_legacy_defeated_hostiles() -> void:
 	var remaining := hostile_defeats
 	for agent in pedestrians.agents:
@@ -158,6 +203,7 @@ func _restore_legacy_defeated_hostiles() -> void:
 
 func _set_stage(value: int, grant_rewards := true) -> void:
 	stage = value
+	_capture_checkpoint()
 	match stage:
 		0:
 			_update_marker(CLUB_ENTRANCE, false)
@@ -176,6 +222,16 @@ func _set_stage(value: int, grant_rewards := true) -> void:
 	elif stage == 6 and grant_rewards:
 		notification_requested.emit("VERTICAL SLICE COMPLETE  +$500")
 		interactions.money += 500
+
+
+func _capture_checkpoint() -> void:
+	checkpoint_stage = stage
+	recovery_checkpoint_index = checkpoint_index
+	var current_vehicle := vehicle_provider.call() as ArcadeVehicle
+	if current_vehicle and stage >= 3:
+		checkpoint_position = current_vehicle.global_position
+	else:
+		checkpoint_position = player.global_position
 
 
 func _build_marker() -> void:

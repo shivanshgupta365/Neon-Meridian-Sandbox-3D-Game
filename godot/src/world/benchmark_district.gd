@@ -12,6 +12,9 @@ const SKYLINE_LODS := [
 
 var _materials: Dictionary = {}
 var _skyline_scene_cache: Dictionary = {}
+var _detail_anchor: Node3D
+var _detail_cull_elapsed := 0.0
+var detail_cull_distance := 118.0
 
 
 func _ready() -> void:
@@ -21,6 +24,29 @@ func _ready() -> void:
 	_build_blocks()
 	_build_street_detail()
 	_build_distant_skyline()
+
+
+func set_detail_anchor(anchor: Node3D) -> void:
+	_detail_anchor = anchor
+	_update_detail_budget()
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_detail_anchor):
+		return
+	_detail_cull_elapsed += delta
+	if _detail_cull_elapsed < 0.28:
+		return
+	_detail_cull_elapsed = 0.0
+	_update_detail_budget()
+
+
+func _update_detail_budget() -> void:
+	if not is_instance_valid(_detail_anchor):
+		return
+	for node in get_tree().get_nodes_in_group("district_detail"):
+		if node is Node3D and is_ancestor_of(node):
+			(node as Node3D).visible = (node as Node3D).global_position.distance_to(_detail_anchor.global_position) <= detail_cull_distance
 
 
 func _build_materials() -> void:
@@ -282,6 +308,7 @@ func _get_skyline_scene(path: String) -> PackedScene:
 func _add_streetlight(pos: Vector3, warm: bool) -> void:
 	var root := Node3D.new()
 	root.name = "Streetlight"
+	root.add_to_group("district_detail")
 	root.position = pos
 	add_child(root)
 	_add_cylinder(root, Vector3(0, 3.6, 0), 0.08, 7.2, _materials.dark)
@@ -298,6 +325,7 @@ func _add_streetlight(pos: Vector3, warm: bool) -> void:
 func _add_palm(pos: Vector3, scale_value: float) -> void:
 	var root := Node3D.new()
 	root.name = "Palm"
+	root.add_to_group("district_detail")
 	root.position = pos
 	root.scale = Vector3.ONE * scale_value
 	add_child(root)
@@ -321,6 +349,7 @@ func _add_palm(pos: Vector3, scale_value: float) -> void:
 func _add_bench(pos: Vector3) -> void:
 	var root := Node3D.new()
 	root.name = "Bench"
+	root.add_to_group("district_detail")
 	root.position = pos
 	add_child(root)
 	_add_mesh_box("Seat", Vector3(0, 0.58, 0), Vector3(2.2, 0.16, 0.65), _materials.wood, root)
@@ -407,6 +436,7 @@ func _add_road_service_detail(pos: Vector3) -> void:
 func _add_planter(pos: Vector3) -> void:
 	var root := Node3D.new()
 	root.name = "PromenadePlanter"
+	root.add_to_group("district_detail")
 	root.position = pos
 	add_child(root)
 	_add_mesh_box("Planter", Vector3(0, 0.42, 0), Vector3(2.1, 0.82, 1.2), _materials.sidewalk, root)
@@ -426,6 +456,7 @@ func _add_planter(pos: Vector3) -> void:
 func _add_fire_hydrant(pos: Vector3) -> void:
 	var root := Node3D.new()
 	root.name = "FireHydrant"
+	root.add_to_group("district_detail")
 	root.position = pos
 	add_child(root)
 	_add_cylinder(root, Vector3(0, 0.42, 0), 0.18, 0.72, _materials.coral)
@@ -436,6 +467,7 @@ func _add_fire_hydrant(pos: Vector3) -> void:
 func _add_bus_shelter(pos: Vector3, yaw := 0.0) -> void:
 	var root := Node3D.new()
 	root.name = "BusShelter"
+	root.add_to_group("district_detail")
 	root.position = pos
 	root.rotation.y = yaw
 	add_child(root)
@@ -447,7 +479,8 @@ func _add_bus_shelter(pos: Vector3, yaw := 0.0) -> void:
 
 
 func _add_boardwalk_bollard(pos: Vector3) -> void:
-	_add_cylinder(self, pos + Vector3(0, 0.45, 0), 0.12, 0.9, _materials.dark)
+	var bollard := _add_cylinder(self, pos + Vector3(0, 0.45, 0), 0.12, 0.9, _materials.dark)
+	bollard.add_to_group("district_detail")
 
 
 func _add_palm_frond(parent: Node3D, yaw: float, height: float) -> void:

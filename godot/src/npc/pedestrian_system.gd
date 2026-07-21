@@ -4,6 +4,7 @@ extends Node
 var agents: Array[PedestrianAgent] = []
 var world_root: Node3D
 var player: RookController
+var time_provider: Callable
 
 
 func setup(root_value: Node3D, player_value: RookController) -> void:
@@ -35,6 +36,28 @@ func broadcast_gunshot(origin: Vector3) -> void:
 	for agent in agents:
 		if is_instance_valid(agent) and agent.active:
 			agent.hear_gunshot(origin)
+
+
+func set_time_provider(provider: Callable) -> void:
+	time_provider = provider
+
+
+func _physics_process(_delta: float) -> void:
+	if not time_provider.is_valid():
+		return
+	var minutes: Variant = time_provider.call()
+	if not (minutes is float or minutes is int):
+		return
+	for agent in get_active_agents():
+		agent.set_schedule_for_minutes(float(minutes))
+
+
+func react_to_wanted(level: int, _heat := 0.0) -> void:
+	for agent in get_active_agents():
+		if agent.is_in_group("police"):
+			agent.alerted = level > 0
+		elif not agent.hostile and level > 0:
+			agent.panic_time = maxf(agent.panic_time, 3.0 + level)
 
 
 func prune_invalid_agents() -> void:

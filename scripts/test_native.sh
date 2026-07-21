@@ -32,7 +32,10 @@ run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_vehicle_i
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_benchmark_gate.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_vertical_slice.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_mission_unique_hostiles.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_mission_checkpoint_recovery.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_save_driving_state.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_sandbox_systems.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_render_quality_modes.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_district_asset_cache.gd
+run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_district_detail_budget.gd
 run_checked --headless --path "$PROJECT_DIR" --script res://tests/test_wanted_visibility.gd
