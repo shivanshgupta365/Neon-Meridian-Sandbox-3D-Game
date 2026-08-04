@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Neon Strand coastal drive</title>
+  <desc id="desc">An original neon coastal city illustration with a coral sunset, skyline, road, and cyan sports sedan.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#071833"/><stop offset="0.54" stop-color="#17547a"/><stop offset="1" stop-color="#ff9a76"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0ae0df"/><stop offset="1" stop-color="#0d78a8"/></linearGradient>
+    <linearGradient id="car" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6f4e7"/><stop offset="0.52" stop-color="#b9e9e6"/><stop offset="1" stop-color="#2b8ca1"/></linearGradient>
+    <filter id="glow" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" stroke="#9ae6ed" stroke-opacity=".11" stroke-width="2"/></pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#grid)"/>
+  <circle cx="1210" cy="270" r="182" fill="#ff705d"/>
+  <path d="M0 445C190 396 355 421 530 463s369 52 537-12 347-87 533-35V628H0Z" fill="url(#sea)"/>
+  <path d="M0 492C226 444 396 507 589 522s367-33 526-75 314-16 485 36" fill="none" stroke="#f6f4e7" stroke-opacity=".45" stroke-width="4"/>
+  <path d="M0 543C257 499 442 568 646 575s370-48 521-78 283-10 433 25" fill="none" stroke="#0b6c93" stroke-width="8"/>
+  <g fill="#071522">
+    <path d="M38 465V269h70v196h34V207h88v258h27V141h73v324h41V244h121v221h40V304h62v161h28V186h88v279h35V222h86v243h43V117h84v348h49V275h98v190h36V194h73v271h42V239h84v226h29V314h108v151Z"/>
+    <path d="M1009 117h84l-18-82h-48Z"/><path d="M1177 194h73l-18-72h-37Z"/><path d="M1365 239h84l-21-92h-42Z"/>
+  </g>
+  <g fill="#75d8ff" opacity=".82"><rect x="159" y="233" width="28" height="13"/><rect x="283" y="170" width="23" height="18"/><rect x="401" y="270" width="42" height="11"/><rect x="683" y="215" width="39" height="12"/><rect x="1000" y="170" width="23" height="16"/><rect x="1301" y="245" width="34" height="12"/></g>
+  <path d="M0 900V713l342-123h820l438 310Z" fill="#071522"/>
+  <path d="M181 900 604 600h253L557 900Z" fill="#102b43"/>
+  <path d="M559 900 858 600h304l438 300Z" fill="#0b2135"/>
+  <path d="M588 900 876 600" stroke="#f6c65b" stroke-width="17" stroke-dasharray="46 36"/>
+  <path d="M826 900 1027 600" stroke="#f6c65b" stroke-width="17" stroke-dasharray="46 36"/>
+  <g transform="translate(697 564)">
+    <path d="M62 152h509l-21-85-76-43H178L99 72Z" fill="url(#car)" stroke="#071522" stroke-width="12"/>
+    <path d="M193 30h266l66 53H136Z" fill="#102b43" stroke="#071522" stroke-width="12"/>
+    <path d="M210 43h105v40H169Z" fill="#75d8ff" opacity=".8"/><path d="M334 43h98l42 40H334Z" fill="#75d8ff" opacity=".8"/>
+    <path d="M64 152h506v47H58Z" fill="#d65459" stroke="#071522" stroke-width="12"/>
+    <rect x="103" y="132" width="67" height="30" rx="8" fill="#f6c65b"/><rect x="475" y="132" width="62" height="30" rx="8" fill="#ff705d"/>
+    <g fill="#071522"><circle cx="164" cy="202" r="61"/><circle cx="472" cy="202" r="61"/></g><g fill="#c6e1e0"><circle cx="164" cy="202" r="34"/><circle cx="472" cy="202" r="34"/></g><g fill="#071522"><circle cx="164" cy="202" r="14"/><circle cx="472" cy="202" r="14"/></g>
+  </g>
+  <g fill="#f6f4e7" font-family="Arial, sans-serif"><text x="76" y="112" font-size="28" letter-spacing="10">NEON MERIDIAN / 01</text><text x="76" y="174" font-size="66" font-weight="700">NEON STRAND</text><text x="80" y="222" font-size="25" fill="#c6e1e0">COASTAL STREETS. CITY NIGHTS. YOUR ROUTE.</text></g>
+  <path d="M79 255h303" stroke="#0ae0df" stroke-width="9" filter="url(#glow)"/>
+  <text x="1450" y="840" text-anchor="end" fill="#f6f4e7" font-family="Arial, sans-serif" font-size="25" letter-spacing="6">NM</text>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Three city atlas</title>
+  <desc id="desc">An original navigational map illustration showing Neon Strand, Vice Bay, Ironworks, and airport routes.</desc>
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0ae0df"/><stop offset="1" stop-color="#0b517f"/></linearGradient>
+    <pattern id="contours" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M0 21q10-12 21 0t21 0M0 39q10-12 21 0t21 0" fill="none" stroke="#75d8ff" stroke-opacity=".18" stroke-width="2"/></pattern>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1600" height="900" fill="#061522"/><rect width="1600" height="900" fill="url(#contours)"/>
+  <path d="M34 192C180 92 341 104 449 205s239 71 365-52 327-122 446-13 217 113 306 77v683H34Z" fill="url(#water)" opacity=".9"/>
+  <g fill="#102b43" stroke="#0ae0df" stroke-opacity=".48" stroke-width="4">
+    <path d="M151 315 328 235l188 81 42 150-117 120-222-66Z"/><path d="M668 454 854 322l220 82 54 205-169 141-240-77Z"/><path d="M1196 229 1405 292l77 170-85 168-219-48-65-202Z"/>
+  </g>
+  <g fill="none" stroke-linecap="round">
+    <path d="M278 330C393 353 506 404 667 512S1021 620 1264 434" stroke="#f6c65b" stroke-width="20"/>
+    <path d="M278 330C393 353 506 404 667 512S1021 620 1264 434" stroke="#f6f4e7" stroke-width="5" stroke-dasharray="16 18"/>
+    <path d="M360 507c83 102 183 131 308 5s251-227 399-141" stroke="#ff705d" stroke-width="12" stroke-dasharray="12 16"/>
+  </g>
+  <g fill="#f6f4e7" stroke="#061522" stroke-width="10"><circle cx="278" cy="330" r="30"/><circle cx="863" cy="530" r="30"/><circle cx="1298" cy="438" r="30"/></g>
+  <g fill="#ff705d"><circle cx="278" cy="330" r="14"/><circle cx="863" cy="530" r="14"/><circle cx="1298" cy="438" r="14"/></g>
+  <g font-family="Arial, sans-serif" fill="#f6f4e7"><text x="75" y="105" font-size="28" letter-spacing="10">OPEN-WORLD ATLAS / 02</text><text x="75" y="166" font-size="65" font-weight="700">THREE CITIES. ONE COAST.</text></g>
+  <g font-family="Arial, sans-serif"><text x="197" y="283" font-size="31" fill="#f6f4e7" font-weight="700">NEON STRAND</text><text x="772" y="483" font-size="31" fill="#f6f4e7" font-weight="700">VICE BAY</text><text x="1173" y="391" font-size="31" fill="#f6f4e7" font-weight="700">IRONWORKS</text><text x="1026" y="270" font-size="23" fill="#75d8ff" letter-spacing="4">MERIDIAN AIRPORT</text></g>
+  <g transform="translate(1030 286)" fill="#75d8ff" filter="url(#glow)"><path d="m0 16 78-16-78 16 51 16z"/><path d="M26 11 41 55 52 11z"/></g>
+  <g fill="#c6e1e0" font-family="Arial, sans-serif" font-size="21"><text x="76" y="813">FOLLOW ROUTES, TERMINALS, CONTRACTS, AND CITY TRANSITIONS</text><text x="1525" y="842" text-anchor="end" letter-spacing="6">M / ATLAS</text></g>
+</svg>

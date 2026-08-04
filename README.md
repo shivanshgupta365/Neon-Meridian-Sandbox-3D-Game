@@ -1,10 +1,58 @@
-# Neon Meridian
+<p align="center">
+  <img src="godot/assets/branding/neon_horizon_icon.svg" width="136" alt="Neon Horizon NM mark" />
+</p>
 
-**Neon Meridian** is an original, native Godot sandbox prototype: a neon-coastal
-crime-world vertical slice with three connected cities, driving, flight,
-enterable spaces, contracts, ambient civilians, mission progression, and a
-Mac-first release workflow. It is a private commercial source repository; it is
-not affiliated with, derived from, or a recreation of any existing game.
+<h1 align="center">NEON MERIDIAN</h1>
+
+<p align="center">
+  <strong>An original neon-coastal sandbox built for Mac.</strong><br />
+  <sub>Three cities. A living fleet. Contracts after dark.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/shivanshgupta365/neon-meridian/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/macOS-v0.1.1-0ae0df?style=flat-square&labelColor=061522" alt="macOS release 0.1.1" /></a>
+  <img src="https://img.shields.io/badge/Engine-Godot%204.7.1-75d8ff?style=flat-square&labelColor=061522" alt="Godot 4.7.1" />
+  <img src="https://img.shields.io/badge/World-Three%20cities-ff705d?style=flat-square&labelColor=061522" alt="Three city world" />
+  <img src="https://img.shields.io/badge/Status-Private%20source-f6c65b?style=flat-square&labelColor=061522" alt="Private source" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/shivanshgupta365/neon-meridian/releases/tag/v0.1.1"><strong>Download the macOS app</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#what-is-in-011"><strong>Explore the systems</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="docs/ARCHITECTURE.md"><strong>Read the architecture</strong></a>
+</p>
+
+![Neon Strand - original product direction artwork](docs/media/neon-strand.svg)
+
+> **Private commercial source.** Neon Meridian is an original native Godot
+> sandbox vertical slice with driving, flight, mission progression, enterable
+> spaces, contracts, civilians, and a Mac-first release workflow. It is not
+> affiliated with, derived from, or a recreation of any existing game.
+
+## The Meridian At A Glance
+
+| **A living coast** | **Your fleet** |
+| --- | --- |
+| Three city identities, travel terminals, day/night phases, civilians, traffic, route guidance, interiors, and city-specific activities. | Twelve enterable vehicle classes, traffic takeovers, paint palettes, ownership state, garage access, damage feedback, and airport access. |
+| **An after-dark sandbox** | **Built to ship** |
+| Contacts, contracts, combat, wanted heat, checkpoints, recovery, shops, mission spaces, and repeatable city play. | Native Godot architecture, original Blender sources, asset provenance, tests, traffic soak checks, and reproducible DMG packaging. |
+
+## Product Visuals
+
+These are original product-direction artworks for the current systems and
+creative target. They are not represented as in-engine screenshots.
+
+| World navigation | Enterable vehicle fleet |
+| --- | --- |
+| ![Three-city world map product artwork](docs/media/city-atlas.svg) | ![Vehicle fleet product artwork](docs/media/vehicle-fleet.svg) |
+| **Navigate three connected identities** | **Choose, claim, and customize a ride** |
+
+| Night missions and city systems | Meridian Airport |
+| --- | --- |
+| ![Night mission product artwork](docs/media/night-protocol.svg) | ![Airport product artwork](docs/media/meridian-airport.svg) |
+| **Contracts, heat, objectives, and recovery** | **Cargo routes, terminal access, and a city-edge landmark** |
 
 ## Download The macOS App
 
