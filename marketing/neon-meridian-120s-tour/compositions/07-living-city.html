@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><body><template>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #061522; color: #f6f4e7; font-family: "Space Mono", monospace; }
+.scene { position: absolute; inset: 0; overflow: hidden; }
+.field { position: absolute; inset: 0; background-image: linear-gradient(rgba(10,224,223,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(10,224,223,.10) 1px, transparent 1px); background-size: 64px 64px; opacity: .34; }
+.halo { position: absolute; width: 760px; height: 760px; border-radius: 50%; background: #ff705d; filter: blur(150px); opacity: 0; }
+.topline { position: absolute; top: 72px; left: 94px; right: 94px; height: 38px; display: flex; justify-content: space-between; align-items: center; color: #c6e1e0; font-size: 22px; letter-spacing: .12em; }
+.rule { position: absolute; left: 94px; right: 94px; top: 122px; height: 2px; background: #0ae0df; transform-origin: left center; }
+.kicker { color: #f6c65b; letter-spacing: .13em; font-size: 24px; font-weight: 700; }
+.display { font-family: "League Gothic", sans-serif; font-weight: 400; letter-spacing: -.025em; line-height: .82; }
+.title { position: absolute; left: 94px; top: 210px; width: 980px; font-size: 210px; }
+.copy { position: absolute; left: 102px; top: 702px; width: 650px; color: #c6e1e0; font-size: 34px; line-height: 1.42; }
+.chip { border: 2px solid #0ae0df; border-radius: 8px; color: #f6f4e7; padding: 16px 20px; font-size: 22px; letter-spacing: .06em; background: rgba(7,24,51,.72); opacity: 0; }
+.number { font-family: "League Gothic", sans-serif; letter-spacing: .01em; }
+.ghost { position: absolute; color: rgba(246,244,231,.10); font-family: "League Gothic", sans-serif; letter-spacing: .02em; }
+.badge { color: #061522; background: #f6c65b; padding: 12px 16px; font-size: 21px; font-weight: 700; display: inline-block; }
+.map-line { fill: none; stroke: #0ae0df; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.map-line-coral { fill: none; stroke: #ff705d; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.dot { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #f6c65b; box-shadow: 0 0 0 8px rgba(246,198,91,.17); }
+.vehicle { position: absolute; height: 110px; background: #ff705d; border-radius: 30px 54px 18px 18px; border: 5px solid #071833; }
+.vehicle::before { content: ""; position: absolute; left: 27%; top: 12px; width: 42%; height: 42px; background: #75d8ff; border-radius: 22px 34px 6px 6px; }
+.vehicle::after { content: ""; position: absolute; left: 16%; right: 16%; bottom: -22px; height: 30px; background: radial-gradient(circle at 16% 50%, #071833 0 13px, transparent 14px), radial-gradient(circle at 84% 50%, #071833 0 13px, transparent 14px); }
+.callout { position: absolute; border: 2px solid rgba(198,225,224,.42); padding: 24px; background: rgba(7,24,51,.76); }
+.callout h3 { color: #f6f4e7; font-size: 30px; line-height: 1; margin-bottom: 12px; }
+.callout p { color: #c6e1e0; font-size: 22px; line-height: 1.35; }
+.title, .copy, .kicker, .callout, .vehicle, .number, #root img, #s08-plane, #s08-heli { opacity: 0; }
+</style>
+<div id="root" data-composition-id="07-living-city" data-width="1920" data-height="1080" data-duration="14"><section class="scene"><div class="field" id="s07-field" data-layout-ignore></div><div class="halo" id="s07-halo" style="right:-210px;bottom:-120px;background:#0ae0df" data-layout-ignore></div><div class="topline"><span>MERIDIAN STREET LIFE</span><span>07 / 09</span></div><div class="rule" id="s07-rule"></div><div class="kicker" id="s07-kicker" style="position:absolute;left:104px;top:190px">DON'T JUST PASS THROUGH</div><div class="title display" id="s07-title" style="font-size:163px">THE CITY<br>ANSWERS.</div><div style="position:absolute;right:94px;top:205px;width:870px;height:650px;border:3px solid #0ae0df"><div id="s07-npcs" style="position:absolute;left:50px;right:50px;top:55px;bottom:55px;display:grid;grid-template-columns:repeat(6,1fr);gap:28px"><div class="chip">F TALK</div><div class="chip" style="border-color:#ff705d">MISSION OFFICE</div><div class="chip" style="border-color:#f6c65b">SAFEHOUSE</div><div class="chip" style="border-color:#75d8ff">AIRPORT</div><div class="chip">NIGHT MARKET</div><div class="chip" style="border-color:#ff705d">GARAGE</div><div class="chip" style="border-color:#f6c65b">CONTRACT</div><div class="chip" style="border-color:#75d8ff">INTERIOR</div><div class="chip">CIVILIAN</div><div class="chip" style="border-color:#ff705d">REPAIR</div><div class="chip" style="border-color:#f6c65b">ROUTE</div><div class="chip" style="border-color:#75d8ff">TERMINAL</div></div><div class="number" id="s07-count" style="position:absolute;left:48px;bottom:28px;font-size:118px;color:#f6c65b">34</div><div style="position:absolute;left:207px;bottom:69px;color:#c6e1e0;font-size:25px;letter-spacing:.08em">ACTIVE LOCALS / POOLED BY DISTANCE</div></div><div class="copy" id="s07-copy" style="top:793px">Press F at a citizen, shop, safehouse, mission office, garage, airport terminal, or interior entry to turn a street into a conversation.</div><div class="badge" style="position:absolute;left:104px;top:947px">PEOPLE / CONTRACTS / BUSINESSES</div></section></div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#s07-halo",{opacity:0,scale:.84},{opacity:.25,scale:1,duration:1,ease:"power2.out"},.1);tl.set("#s07-title",{opacity:1,y:78},.3);tl.to("#s07-title",{y:0,duration:.3,ease:"power4.out"},.3);tl.set("#s07-kicker",{opacity:1,y:42},.55);tl.to("#s07-kicker",{y:0,duration:.2,ease:"power4.out"},.55);tl.fromTo("#s07-npcs .chip",{opacity:0,y:56},{opacity:1,y:0,duration:.45,stagger:.12,ease:"back.out(1.4)"},.7);tl.fromTo("#s07-count",{opacity:0,scale:.65},{opacity:1,scale:1,duration:.58,ease:"back.out(1.6)"},1.7);tl.fromTo("#s07-copy",{opacity:0,y:42},{opacity:1,y:0,duration:.45,ease:"power3.out"},2.4);tl.fromTo("#s07-field",{x:0,y:0},{x:64,y:64,duration:7,ease:"none"},0);tl.to("#s07-field",{x:0,y:0,duration:7,ease:"none"},7);tl.to("#s07-npcs",{x:24,duration:6.5,ease:"sine.inOut"},.6);tl.to("#s07-npcs",{x:0,duration:6.5,ease:"sine.inOut"},7.1);tl.fromTo("#s07-rule",{scaleX:0},{scaleX:1,duration:.7,ease:"power2.out"},.1);
+window.__timelines["07-living-city"] = tl;
+</script>
+</template></body></html>

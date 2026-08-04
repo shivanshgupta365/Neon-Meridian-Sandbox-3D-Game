@@ -7,3 +7,15 @@ godot/logs/
 art-source/cache/
 *.blend1
 *.tmp
+
+# Native editor/import caches and generated distributables stay in release storage.
+godot/.import/
+
+# Marketing source is tracked; local previews, reports, and package installs are not.
+marketing/**/node_modules/
+marketing/**/.hyperframes/
+marketing/**/.media/
+marketing/**/check-*.json
+marketing/**/check-*.log
+marketing/**/check-*.stderr
+marketing/**/snapshots/

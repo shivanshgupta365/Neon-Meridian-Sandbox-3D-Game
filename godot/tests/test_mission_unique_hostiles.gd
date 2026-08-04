@@ -24,6 +24,7 @@ func _run() -> void:
 	mission.wanted = WantedSystem.new()
 	mission.wanted._last_level = 2
 	mission.pedestrians = pedestrians
+	_assert_true(mission._current_vehicle() == null, "Mission tolerates an absent vehicle provider in isolated scenes")
 	pedestrians.agents = [first_viper, second_viper]
 	first_viper.downed.connect(mission._on_agent_downed)
 	second_viper.downed.connect(mission._on_agent_downed)
@@ -39,9 +40,11 @@ func _run() -> void:
 	second_viper.apply_damage(200.0)
 	_assert_true(mission.hostile_defeats == 2 and mission.stage == 5, "Second unique Viper completes the objective")
 
-	mission.apply_save({"stage": 4, "checkpoint_index": 0, "hostile_defeats": 1})
+	mission.apply_save({"stage": 4, "checkpoint_index": 0, "hostile_defeats": 1, "defeated_hostile_ids": ["viper_8"]})
 	_assert_true(mission.hostile_defeats == 1, "Legacy mission saves preserve hostile progress")
 	_assert_true(mission.defeated_hostile_ids.size() == 1, "Legacy mission saves seed one defeated Viper identity")
+	_assert_true(not first_viper.active and not first_viper.visible, "Saved defeated Viper is reconciled out of the restored encounter")
+	_assert_true(second_viper.active and second_viper.visible, "Unresolved Viper remains active after encounter restore")
 
 	mission.wanted.free()
 	pedestrians.free()

@@ -35,8 +35,10 @@ func _run() -> void:
 		await physics_frame
 	_assert(game.missions.stage == 4, "Three ordered checkpoints start Viper's Toll")
 
-	game.pedestrians.agents[8].apply_damage(200.0)
-	game.pedestrians.agents[9].apply_damage(200.0)
+	var hostile_agents: Array = game.pedestrians.get_active_agents().filter(func(agent: PedestrianAgent) -> bool: return agent.hostile)
+	_assert(hostile_agents.size() == 2, "Vertical slice exposes two hostile mission targets")
+	(hostile_agents[0] as PedestrianAgent).apply_damage(200.0)
+	(hostile_agents[1] as PedestrianAgent).apply_damage(200.0)
 	_assert(game.missions.stage == 5, "Defeating two Vipers starts Clean Exit")
 	_assert(game.wanted.level >= 1 and not game.wanted.responders.is_empty(), "Story crime creates wanted heat and police response")
 	game.wanted.clear_heat()

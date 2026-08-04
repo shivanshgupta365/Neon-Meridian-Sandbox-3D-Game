@@ -20,12 +20,10 @@ func setup(camera_value: ThirdPersonCamera, combat_value: CombatSystem) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("accessibility_cycle_camera"):
-		sensitivity_index = (sensitivity_index + 1) % CAMERA_SENSITIVITY_PRESETS.size()
-		_apply_settings()
+		cycle_camera_sensitivity()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("accessibility_toggle_aim_assist"):
-		aim_assist_enabled = not aim_assist_enabled
-		_apply_settings()
+		toggle_aim_assist()
 		get_viewport().set_input_as_handled()
 
 
@@ -33,13 +31,30 @@ func summary() -> String:
 	return "CAM %s  //  AIM %s" % [CAMERA_SENSITIVITY_NAMES[sensitivity_index], "ON" if aim_assist_enabled else "OFF"]
 
 
+func cycle_camera_sensitivity() -> void:
+	sensitivity_index = (sensitivity_index + 1) % CAMERA_SENSITIVITY_PRESETS.size()
+	_apply_settings()
+
+
+func toggle_aim_assist() -> void:
+	aim_assist_enabled = not aim_assist_enabled
+	_apply_settings()
+
+
 func serialize() -> Dictionary:
-	return {"sensitivity_index": sensitivity_index, "aim_assist_enabled": aim_assist_enabled}
+	return {
+		"sensitivity_index": sensitivity_index,
+		"aim_assist_enabled": aim_assist_enabled,
+		"camera_views": camera_rig.serialize_views() if is_instance_valid(camera_rig) else {}
+	}
 
 
 func apply_save(data: Dictionary) -> void:
 	sensitivity_index = clampi(int(data.get("sensitivity_index", sensitivity_index)), 0, CAMERA_SENSITIVITY_PRESETS.size() - 1)
 	aim_assist_enabled = bool(data.get("aim_assist_enabled", aim_assist_enabled))
+	var views: Variant = data.get("camera_views", {})
+	if views is Dictionary and is_instance_valid(camera_rig):
+		camera_rig.apply_views(views)
 	_apply_settings()
 
 

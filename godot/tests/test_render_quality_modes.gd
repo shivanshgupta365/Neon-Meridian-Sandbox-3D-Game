@@ -31,6 +31,8 @@ func _run() -> void:
 	_assert(day_night.sun.directional_shadow_max_distance == DayNightSystem.LOW_SHADOW_DISTANCE, "LOW shortens shadow rendering distance")
 	_assert(day_night.sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "LOW uses two shadow splits")
 	_assert(day_night.environment.glow_enabled and day_night.environment.fog_enabled, "LOW preserves glow and fog art direction")
+	_assert(game.traffic.low_simulation_budget and game.traffic.simulation_update_interval == 2, "LOW reduces traffic simulation update frequency")
+	_assert(game.pedestrians.low_simulation_budget, "LOW reduces pedestrian simulation radius")
 	_assert(game.hud.quality_label.text.contains("QUALITY LOW"), "HUD exposes LOW quality")
 
 	day_night.cycle_render_quality()
@@ -38,6 +40,8 @@ func _run() -> void:
 	await process_frame
 	_assert(day_night.render_quality == DayNightSystem.RenderQuality.STANDARD, "Quality cycling restores STANDARD")
 	_assert(day_night.environment.ssao_enabled and day_night.environment.ssil_enabled, "Restored STANDARD re-enables screen-space lighting")
+	_assert(not game.traffic.low_simulation_budget and game.traffic.simulation_update_interval == 1, "STANDARD restores full traffic simulation frequency")
+	_assert(not game.pedestrians.low_simulation_budget, "STANDARD restores pedestrian simulation radius")
 
 	game.queue_free()
 	await process_frame

@@ -1,0 +1,24 @@
+{
+  "duration": 14,
+  "assertions": [
+    {
+      "kind": "appearsBy",
+      "selector": "#s06-title",
+      "bySec": 1.1
+    },
+    {
+      "kind": "staysInFrame",
+      "selector": "#s06-title"
+    },
+    {
+      "kind": "keepsMoving",
+      "withinSelector": ".scene",
+      "maxStaticSec": 2.8
+    },
+    {
+      "kind": "before",
+      "a": "#s06-title",
+      "b": "#s06-v1"
+    }
+  ]
+}

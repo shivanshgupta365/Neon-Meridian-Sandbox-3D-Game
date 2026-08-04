@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><body><template>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #061522; color: #f6f4e7; font-family: "Space Mono", monospace; }
+.scene { position: absolute; inset: 0; overflow: hidden; }
+.field { position: absolute; inset: 0; background-image: linear-gradient(rgba(10,224,223,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(10,224,223,.10) 1px, transparent 1px); background-size: 64px 64px; opacity: .34; }
+.halo { position: absolute; width: 760px; height: 760px; border-radius: 50%; background: #ff705d; filter: blur(150px); opacity: 0; }
+.topline { position: absolute; top: 72px; left: 94px; right: 94px; height: 38px; display: flex; justify-content: space-between; align-items: center; color: #c6e1e0; font-size: 22px; letter-spacing: .12em; }
+.rule { position: absolute; left: 94px; right: 94px; top: 122px; height: 2px; background: #0ae0df; transform-origin: left center; }
+.kicker { color: #f6c65b; letter-spacing: .13em; font-size: 24px; font-weight: 700; }
+.display { font-family: "League Gothic", sans-serif; font-weight: 400; letter-spacing: -.025em; line-height: .82; }
+.title { position: absolute; left: 94px; top: 210px; width: 980px; font-size: 210px; }
+.copy { position: absolute; left: 102px; top: 702px; width: 650px; color: #c6e1e0; font-size: 34px; line-height: 1.42; }
+.chip { border: 2px solid #0ae0df; border-radius: 8px; color: #f6f4e7; padding: 16px 20px; font-size: 22px; letter-spacing: .06em; background: rgba(7,24,51,.72); opacity: 0; }
+.number { font-family: "League Gothic", sans-serif; letter-spacing: .01em; }
+.ghost { position: absolute; color: rgba(246,244,231,.10); font-family: "League Gothic", sans-serif; letter-spacing: .02em; }
+.badge { color: #061522; background: #f6c65b; padding: 12px 16px; font-size: 21px; font-weight: 700; display: inline-block; }
+.map-line { fill: none; stroke: #0ae0df; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.map-line-coral { fill: none; stroke: #ff705d; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.dot { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #f6c65b; box-shadow: 0 0 0 8px rgba(246,198,91,.17); }
+.vehicle { position: absolute; height: 110px; background: #ff705d; border-radius: 30px 54px 18px 18px; border: 5px solid #071833; }
+.vehicle::before { content: ""; position: absolute; left: 27%; top: 12px; width: 42%; height: 42px; background: #75d8ff; border-radius: 22px 34px 6px 6px; }
+.vehicle::after { content: ""; position: absolute; left: 16%; right: 16%; bottom: -22px; height: 30px; background: radial-gradient(circle at 16% 50%, #071833 0 13px, transparent 14px), radial-gradient(circle at 84% 50%, #071833 0 13px, transparent 14px); }
+.callout { position: absolute; border: 2px solid rgba(198,225,224,.42); padding: 24px; background: rgba(7,24,51,.76); }
+.callout h3 { color: #f6f4e7; font-size: 30px; line-height: 1; margin-bottom: 12px; }
+.callout p { color: #c6e1e0; font-size: 22px; line-height: 1.35; }
+.title, .copy, .kicker, .callout, .vehicle, .number, #root img, #s08-plane, #s08-heli { opacity: 0; }
+</style>
+<div id="root" data-composition-id="02-three-city-atlas" data-width="1920" data-height="1080" data-duration="14"><section class="scene"><div class="field" id="s02-field" data-layout-ignore></div><div class="halo" id="s02-halo" style="left:740px;top:170px;background:#0ae0df" data-layout-ignore></div><div class="topline"><span>MERIDIAN CITY ATLAS</span><span>02 / 09</span></div><div class="rule" id="s02-rule"></div><div class="kicker" id="s02-kicker" style="position:absolute;left:104px;top:191px">THREE CITIES. ONE CONTINUOUS ROUTE.</div><div class="title display" id="s02-title" style="top:240px;font-size:170px">PICK A<br>DIRECTION.</div><div id="s02-map" style="position:absolute;left:810px;top:178px;width:930px;height:760px;transform-style:preserve-3d"><div style="position:absolute;inset:0;border:3px solid #0ae0df;border-radius:50%;opacity:.3"></div><svg style="position:absolute;inset:0" viewBox="0 0 930 760"><path id="s02-route-a" class="map-line" d="M120 160 C310 20 485 150 472 348 S656 570 806 520"/><path id="s02-route-b" class="map-line-coral" d="M118 160 C220 310 330 374 472 348 S694 236 806 520"/></svg><div class="callout" id="s02-neon" style="left:44px;top:70px;width:230px"><h3>NEON STRAND</h3><p>Coastline / missions</p></div><div class="callout" id="s02-vice" style="left:365px;top:326px;width:230px;border-color:#ff705d"><h3>VICE BAY</h3><p>Boardwalk / contracts</p></div><div class="callout" id="s02-iron" style="left:634px;top:496px;width:230px;border-color:#f6c65b"><h3>IRONWORKS</h3><p>Reservoir / cargo</p></div></div><div class="copy" id="s02-copy" style="top:760px">Travel markers fade between districts, retain your world state, and place Rook at authored city arrivals.</div><div class="badge" style="position:absolute;left:104px;top:924px">MAP / TERMINALS / LANDMARKS</div></section></div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+const a = document.getElementById("s02-route-a"), b = document.getElementById("s02-route-b"); [a,b].forEach(function(p){const l=p.getTotalLength();p.style.strokeDasharray=l;p.style.strokeDashoffset=l;}); const cam={x:0,y:0,z:-110,rx:0,ry:-12}; const map=document.getElementById("s02-map"); function apply(){map.style.transform="translate3d("+cam.x+"px,"+cam.y+"px,"+cam.z+"px) rotateX("+cam.rx+"deg) rotateY("+cam.ry+"deg)";} apply(); tl.fromTo(cam,{x:0,y:0,z:-110,rx:0,ry:-12},{x:-28,y:22,z:50,rx:17,ry:6,duration:1.05,ease:"power4.out",onUpdate:apply},.2); tl.to(cam,{x:0,y:0,z:0,rx:0,ry:0,duration:1.45,ease:"power2.inOut",onUpdate:apply},2.1); tl.to(cam,{x:-46,y:0,z:10,rx:0,ry:0,duration:3.4,ease:"power2.inOut",onUpdate:apply},5.2); tl.to(cam,{x:0,y:0,z:0,rx:0,ry:0,duration:3.4,ease:"power2.inOut",onUpdate:apply},8.6); tl.fromTo("#s02-halo",{opacity:0,scale:.88},{opacity:.23,scale:1,duration:1,ease:"power2.out"},.2); tl.fromTo("#s02-title",{opacity:0,y:76},{opacity:1,y:0,duration:.5,ease:"power4.out"},.35); tl.fromTo("#s02-kicker",{opacity:0,x:-80},{opacity:1,x:0,duration:.4,ease:"power3.out"},.1); tl.to(a,{strokeDashoffset:0,duration:1.15,ease:"power2.out"},1.0); tl.to(b,{strokeDashoffset:0,duration:1.15,ease:"power2.out"},1.85); tl.fromTo("#s02-neon",{opacity:0,scale:.7},{opacity:1,scale:1,duration:.45,ease:"back.out(1.6)"},1.35); tl.fromTo("#s02-vice",{opacity:0,scale:.7},{opacity:1,scale:1,duration:.45,ease:"back.out(1.6)"},2.15); tl.fromTo("#s02-iron",{opacity:0,scale:.7},{opacity:1,scale:1,duration:.45,ease:"back.out(1.6)"},2.95); tl.fromTo("#s02-copy",{opacity:0,y:36},{opacity:1,y:0,duration:.5,ease:"power3.out"},3.4); tl.fromTo("#s02-field",{x:0},{x:64,duration:7,ease:"none"},0); tl.to("#s02-field",{x:0,duration:7,ease:"none"},7); tl.fromTo("#s02-rule",{scaleX:0},{scaleX:1,duration:.7,ease:"power2.out"},.1);
+window.__timelines["02-three-city-atlas"] = tl;
+</script>
+</template></body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><body><template>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #061522; color: #f6f4e7; font-family: "Space Mono", monospace; }
+.scene { position: absolute; inset: 0; overflow: hidden; }
+.field { position: absolute; inset: 0; background-image: linear-gradient(rgba(10,224,223,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(10,224,223,.10) 1px, transparent 1px); background-size: 64px 64px; opacity: .34; }
+.halo { position: absolute; width: 760px; height: 760px; border-radius: 50%; background: #ff705d; filter: blur(150px); opacity: 0; }
+.topline { position: absolute; top: 72px; left: 94px; right: 94px; height: 38px; display: flex; justify-content: space-between; align-items: center; color: #c6e1e0; font-size: 22px; letter-spacing: .12em; }
+.rule { position: absolute; left: 94px; right: 94px; top: 122px; height: 2px; background: #0ae0df; transform-origin: left center; }
+.kicker { color: #f6c65b; letter-spacing: .13em; font-size: 24px; font-weight: 700; }
+.display { font-family: "League Gothic", sans-serif; font-weight: 400; letter-spacing: -.025em; line-height: .82; }
+.title { position: absolute; left: 94px; top: 210px; width: 980px; font-size: 210px; }
+.copy { position: absolute; left: 102px; top: 702px; width: 650px; color: #c6e1e0; font-size: 34px; line-height: 1.42; }
+.chip { border: 2px solid #0ae0df; border-radius: 8px; color: #f6f4e7; padding: 16px 20px; font-size: 22px; letter-spacing: .06em; background: rgba(7,24,51,.72); opacity: 0; }
+.number { font-family: "League Gothic", sans-serif; letter-spacing: .01em; }
+.ghost { position: absolute; color: rgba(246,244,231,.10); font-family: "League Gothic", sans-serif; letter-spacing: .02em; }
+.badge { color: #061522; background: #f6c65b; padding: 12px 16px; font-size: 21px; font-weight: 700; display: inline-block; }
+.map-line { fill: none; stroke: #0ae0df; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.map-line-coral { fill: none; stroke: #ff705d; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.dot { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #f6c65b; box-shadow: 0 0 0 8px rgba(246,198,91,.17); }
+.vehicle { position: absolute; height: 110px; background: #ff705d; border-radius: 30px 54px 18px 18px; border: 5px solid #071833; }
+.vehicle::before { content: ""; position: absolute; left: 27%; top: 12px; width: 42%; height: 42px; background: #75d8ff; border-radius: 22px 34px 6px 6px; }
+.vehicle::after { content: ""; position: absolute; left: 16%; right: 16%; bottom: -22px; height: 30px; background: radial-gradient(circle at 16% 50%, #071833 0 13px, transparent 14px), radial-gradient(circle at 84% 50%, #071833 0 13px, transparent 14px); }
+.callout { position: absolute; border: 2px solid rgba(198,225,224,.42); padding: 24px; background: rgba(7,24,51,.76); }
+.callout h3 { color: #f6f4e7; font-size: 30px; line-height: 1; margin-bottom: 12px; }
+.callout p { color: #c6e1e0; font-size: 22px; line-height: 1.35; }
+.title, .copy, .kicker, .callout, .vehicle, .number, #root img, #s08-plane, #s08-heli { opacity: 0; }
+</style>
+<div id="root" data-composition-id="06-fleet-in-color" data-width="1920" data-height="1080" data-duration="14"><section class="scene"><div class="field" id="s06-field" data-layout-ignore></div><div class="halo" id="s06-halo" style="left:610px;top:105px;background:#ff705d" data-layout-ignore></div><div class="topline"><span>MERIDIAN MOTOR POOL</span><span>06 / 09</span></div><div class="rule" id="s06-rule"></div><div class="kicker" id="s06-kicker" style="position:absolute;left:104px;top:190px">A STREET NEEDS MORE THAN ONE SILHOUETTE</div><div class="title display" id="s06-title" style="font-size:165px">FLEET<br>IN COLOR</div><div id="s06-fleet" style="position:absolute;right:100px;top:220px;width:860px;height:630px"><div class="vehicle" id="s06-v1" style="left:30px;top:78px;width:230px;background:#ff705d"></div><div class="vehicle" id="s06-v2" style="left:306px;top:25px;width:310px;background:#0ae0df"></div><div class="vehicle" id="s06-v3" style="left:610px;top:157px;width:240px;background:#f6c65b"></div><div class="vehicle" id="s06-v4" style="left:95px;top:338px;width:360px;background:#75d8ff;border-radius:16px"></div><div class="vehicle" id="s06-v5" style="left:515px;top:375px;width:300px;background:#ff705d;border-radius:18px"></div><div class="callout" id="s06-spec" style="left:295px;top:222px;width:340px"><h3>12 ROAD CLASSES</h3><p>sedans / hatches / SUVs / taxis / vans / trucks / emergency</p></div></div><div class="copy" id="s06-copy" style="top:788px">Each fleet class keeps its own physical dimensions, steering, braking, paint choices, and enter-or-exit behavior.</div><div class="badge" style="position:absolute;left:104px;top:945px">TRAFFIC / PARKED / SERVICE / OWNED</div></section></div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#s06-halo",{opacity:0,scale:.82},{opacity:.28,scale:1,duration:1,ease:"power2.out"},.1);tl.fromTo("#s06-title",{opacity:0,y:84},{opacity:1,y:0,duration:.5,ease:"power4.out"},.35);tl.fromTo("#s06-kicker",{opacity:0,x:-80},{opacity:1,x:0,duration:.42,ease:"power3.out"},.1);["#s06-v1","#s06-v2","#s06-v3","#s06-v4","#s06-v5"].forEach(function(id,index){tl.fromTo(id,{opacity:0,x:360,y:42},{opacity:1,x:0,y:0,duration:.54,ease:"back.out(1.4)"},.55+index*.18);});tl.fromTo("#s06-spec",{opacity:0,scale:.7},{opacity:1,scale:1,duration:.5,ease:"back.out(1.5)"},1.65);tl.fromTo("#s06-copy",{opacity:0,y:40},{opacity:1,y:0,duration:.45,ease:"power3.out"},2.2);tl.fromTo("#s06-field",{x:0},{x:64,duration:7,ease:"none"},0);tl.to("#s06-field",{x:0,duration:7,ease:"none"},7);tl.to("#s06-fleet",{y:-28,duration:6.5,ease:"sine.inOut"},.5);tl.to("#s06-fleet",{y:0,duration:6.5,ease:"sine.inOut"},7);tl.fromTo("#s06-rule",{scaleX:0},{scaleX:1,duration:.7,ease:"power2.out"},.1);
+window.__timelines["06-fleet-in-color"] = tl;
+</script>
+</template></body></html>

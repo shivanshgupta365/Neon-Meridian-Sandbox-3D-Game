@@ -4,7 +4,7 @@ extends Node3D
 signal notification_requested(message: String)
 signal progression_changed()
 
-const DISTRICTS := ["Neon Strand", "Meridian Centro", "Sol Mercado", "Iron Harbor", "Cypress Reach", "Suncrest"]
+const DISTRICTS := ["Neon Strand", "Meridian Centro", "Sol Mercado", "Iron Harbor", "Cypress Reach", "Suncrest", "Meridian Airport", "Vice Bay", "Ironworks"]
 const CONTACTS := [
 	{"name": "MARA VALE", "role": "COURIER NETWORK", "contract": "courier"},
 	{"name": "NIA SATO", "role": "TAXI UNION", "contract": "taxi"},
@@ -12,6 +12,9 @@ const CONTACTS := [
 	{"name": "IRIS VENN", "role": "CITY INTEL", "contract": "investigation"},
 	{"name": "DAX MERROW", "role": "HARBOR RUNNERS", "contract": "chase"},
 	{"name": "ROSA CALDER", "role": "COMMUNITY WATCH", "contract": "defense"},
+	{"name": "ELI VOSS", "role": "AIRPORT LOGISTICS", "contract": "airport_relay"},
+	{"name": "LYRA QUILL", "role": "STARLIGHT ATELIER", "contract": "bay_relay"},
+	{"name": "TORR VALE", "role": "IRON HOLDOUT", "contract": "iron_holdout"},
 ]
 const CONTRACTS := {
 	"courier": {"title": "NIGHT COURIER", "district": "Neon Strand", "requires_vehicle": true, "reward": 140, "reputation": 12, "waypoints": [Vector3(-43, 0.25, 73), Vector3(25, 0.25, 70)]},
@@ -20,6 +23,9 @@ const CONTRACTS := {
 	"investigation": {"title": "SIGNAL TRACE", "district": "Neon Strand", "requires_vehicle": false, "reward": 110, "reputation": 10, "waypoints": [Vector3(-66, 0.25, -28), Vector3(47, 0.25, -28)]},
 	"chase": {"title": "HARBOR PURSUIT", "district": "Iron Harbor", "requires_vehicle": true, "reward": 260, "reputation": 22, "time_limit": 75.0, "waypoints": [Vector3(18, 0.25, -76), Vector3(-48, 0.25, 8), Vector3(18, 0.25, 76)]},
 	"defense": {"title": "KEEP THE LIGHTS ON", "district": "Neon Strand", "requires_vehicle": false, "reward": 190, "reputation": 18, "hold_seconds": 14.0, "waypoints": [Vector3(52, 0.25, -25)]},
+	"airport_relay": {"title": "AIRPORT RELAY", "district": "Meridian Airport", "requires_vehicle": true, "reward": 320, "reputation": 24, "time_limit": 140.0, "waypoints": [Vector3(-43, 0.25, 73), AirportDistrict.CARGO_BAY_POSITION, Vector3(-15, 0.25, 47)]},
+	"bay_relay": {"title": "BAYLIGHT RUN", "district": "Vice Bay", "requires_vehicle": false, "reward": 180, "reputation": 18, "waypoints": [Vector3(-390, 0.25, -170), Vector3(-345, 0.25, -290), Vector3(-250, 0.25, -185)]},
+	"iron_holdout": {"title": "FOUNDRY HOLDOUT", "district": "Ironworks", "requires_vehicle": false, "reward": 240, "reputation": 22, "hold_seconds": 18.0, "waypoints": [Vector3(565, 0.25, 55)]},
 }
 const COLLECTIBLE_POSITIONS := [
 	Vector3(-68, 0.4, -72), Vector3(-68, 0.4, 58), Vector3(-32, 0.4, -64), Vector3(-32, 0.4, 72),

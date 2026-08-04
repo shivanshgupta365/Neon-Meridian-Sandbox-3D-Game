@@ -1,8 +1,9 @@
 class_name ArcadeVehicle
 extends RigidBody3D
 
-const PAINT_PRESETS := [Color("d43173"), Color("1d73d5"), Color("e8d7b2"), Color("1d9b74"), Color("171b26")]
-const PAINT_NAMES := ["NEON ROSE", "OCEAN BLUE", "PEARL", "PALM GREEN", "MIDNIGHT"]
+const PAINT_PRESETS := [Color("d43173"), Color("1d73d5"), Color("e8d7b2"), Color("1d9b74"), Color("171b26"), Color("f28c44"), Color("804bd6"), Color("d8b736")]
+const PAINT_NAMES := ["NEON ROSE", "OCEAN BLUE", "PEARL", "PALM GREEN", "MIDNIGHT", "SUNSET ORANGE", "VIOLET CHROME", "CITRUS GOLD"]
+const CLASS_PAINT_OFFSETS := {"sports": 5, "suv": 1, "taxi": 7, "van": 2, "delivery": 5, "truck": 3, "emergency": 1}
 const HANDLING_PRESETS := ["BALANCED", "STREET", "DRIFT"]
 
 @export var engine_acceleration := 13.0
@@ -20,17 +21,28 @@ var ai_throttle := 0.0
 var ai_steer_left := 0.0
 var steering_visual := 0.0
 var vehicle_id := "neon_sedan"
+var spec: VehicleSpec
+var spec_id: StringName = &"sedan"
 var owned := false
 var paint_index := 0
 var handling_index := 0
 var integrity := 100.0
+var body_color := Color("d43173")
 var _wheels: Array[Node3D] = []
 var _front_wheels: Array[Node3D] = []
+var _base_engine_acceleration := engine_acceleration
+var _base_reverse_acceleration := reverse_acceleration
+var _base_brake_acceleration := brake_acceleration
+var _base_maximum_speed := maximum_speed
+var _base_maximum_reverse_speed := maximum_reverse_speed
+var _base_steering_response := steering_response
+var _base_lateral_grip := lateral_grip
+var _base_mass := 1180.0
 
 
 func _ready() -> void:
-	name = "NeonSedan"
-	mass = 1180.0
+	name = spec.display_name.capitalize().replace(" ", "") if spec else "NeonSedan"
+	mass = _base_mass
 	continuous_cd = true
 	can_sleep = true
 	linear_damp = 0.32
@@ -47,6 +59,20 @@ func _ready() -> void:
 	_build_original_visual()
 	apply_handling_preset(handling_index)
 	set_paint_preset(paint_index)
+
+
+func configure_spec(value: VehicleSpec) -> void:
+	spec = value
+	spec_id = value.id
+	_base_engine_acceleration = float(value.handling.get("engine_acceleration", _base_engine_acceleration))
+	_base_reverse_acceleration = float(value.handling.get("reverse_acceleration", _base_reverse_acceleration))
+	_base_brake_acceleration = float(value.handling.get("brake_acceleration", _base_brake_acceleration))
+	_base_maximum_speed = float(value.handling.get("maximum_speed", _base_maximum_speed))
+	_base_maximum_reverse_speed = float(value.handling.get("maximum_reverse_speed", _base_maximum_reverse_speed))
+	_base_steering_response = float(value.handling.get("steering_response", _base_steering_response))
+	_base_lateral_grip = float(value.handling.get("lateral_grip", _base_lateral_grip))
+	_base_mass = float(value.handling.get("mass", _base_mass))
+	_restore_base_handling()
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -131,6 +157,8 @@ func set_ai_input(throttle_value: float, steer_left_value: float) -> void:
 
 
 func set_body_color(color: Color) -> void:
+	body_color = color
+	var matched := false
 	for mesh_name in ["LowerBody", "Hood", "Roof"]:
 		var mesh_node := find_child(mesh_name, true, false) as MeshInstance3D
 		if not mesh_node or mesh_node.get_surface_override_material_count() == 0 and mesh_node.mesh.get_surface_count() == 0:
@@ -140,6 +168,18 @@ func set_body_color(color: Color) -> void:
 			var copy := source.duplicate() as StandardMaterial3D
 			copy.albedo_color = color
 			mesh_node.set_surface_override_material(0, copy)
+			matched = true
+	if matched:
+		return
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if not mesh_node or not mesh_node.mesh or mesh_node.mesh.get_surface_count() == 0:
+			continue
+		var source := mesh_node.get_active_material(0) as StandardMaterial3D
+		if source and source.metallic < 0.95:
+			var copy := source.duplicate() as StandardMaterial3D
+			copy.albedo_color = color.lerp(source.albedo_color, 0.35)
+			mesh_node.set_surface_override_material(0, copy)
 
 
 func claim_ownership() -> void:
@@ -147,33 +187,42 @@ func claim_ownership() -> void:
 
 
 func set_paint_preset(index: int) -> void:
+	var palette_offset := int(CLASS_PAINT_OFFSETS.get(spec.vehicle_class if spec else "sedan", 0))
 	paint_index = posmod(index, PAINT_PRESETS.size())
-	set_body_color(PAINT_PRESETS[paint_index])
+	set_body_color(PAINT_PRESETS[posmod(paint_index + palette_offset, PAINT_PRESETS.size())])
 
 
 func cycle_paint() -> String:
 	set_paint_preset(paint_index + 1)
-	return PAINT_NAMES[paint_index]
+	return PAINT_NAMES[posmod(paint_index + int(CLASS_PAINT_OFFSETS.get(spec.vehicle_class if spec else "sedan", 0)), PAINT_NAMES.size())]
 
 
 func apply_handling_preset(index: int) -> void:
 	handling_index = posmod(index, HANDLING_PRESETS.size())
+	_restore_base_handling()
 	match handling_index:
 		1:
-			engine_acceleration = 15.5
-			brake_acceleration = 24.0
-			lateral_grip = 9.6
-			steering_response = 3.45
+			engine_acceleration *= 1.14
+			brake_acceleration *= 1.10
+			lateral_grip *= 1.12
+			steering_response *= 1.08
+			maximum_speed *= 1.035
 		2:
-			engine_acceleration = 14.2
-			brake_acceleration = 20.0
-			lateral_grip = 5.8
-			steering_response = 3.8
-		_:
-			engine_acceleration = 13.0
-			brake_acceleration = 22.0
-			lateral_grip = 8.5
-			steering_response = 3.2
+			engine_acceleration *= 1.06
+			brake_acceleration *= 0.92
+			lateral_grip *= 0.66
+			steering_response *= 1.18
+
+
+func _restore_base_handling() -> void:
+	engine_acceleration = _base_engine_acceleration
+	reverse_acceleration = _base_reverse_acceleration
+	brake_acceleration = _base_brake_acceleration
+	maximum_speed = _base_maximum_speed
+	maximum_reverse_speed = _base_maximum_reverse_speed
+	steering_response = _base_steering_response
+	lateral_grip = _base_lateral_grip
+	mass = _base_mass
 
 
 func cycle_handling() -> String:
@@ -189,8 +238,19 @@ func repair() -> void:
 	rotation.z = 0.0
 
 
+func apply_impact(relative_speed: float) -> void:
+	if relative_speed < 3.5:
+		return
+	integrity = clampf(integrity - relative_speed * 0.65, 0.0, 100.0)
+	linear_velocity *= clampf(1.0 - relative_speed * 0.025, 0.52, 0.9)
+
+
 func garage_summary() -> String:
 	return "%s  //  %s  //  %s" % ["OWNED" if owned else "UNREGISTERED", PAINT_NAMES[paint_index], HANDLING_PRESETS[handling_index]]
+
+
+func display_name() -> String:
+	return spec.display_name if spec else "NEON SEDAN"
 
 
 func forward_speed() -> float:
@@ -205,7 +265,7 @@ func _build_collision() -> void:
 	var collision := CollisionShape3D.new()
 	collision.name = "VehicleCollider"
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.82, 0.38, 4.08)
+	shape.size = spec.collider_size if spec else Vector3(1.82, 0.38, 4.08)
 	collision.shape = shape
 	# The benchmark streets are flat. Keep the compact collision hull just above
 	# the road plane so tire contact is visual and vertical seam impulses cannot
@@ -215,10 +275,13 @@ func _build_collision() -> void:
 
 
 func _build_original_visual() -> void:
-	var authored_scene := load("res://assets/models/neon_sedan.glb") as PackedScene
+	var model_path: String = spec.model_path if spec else "res://assets/models/neon_sedan.glb"
+	var authored_scene := load(model_path) as PackedScene
 	if authored_scene:
 		var authored_visual := authored_scene.instantiate() as Node3D
 		authored_visual.name = "VehicleVisualMinusZForward"
+		authored_visual.rotation.y = spec.visual_yaw if spec else 0.0
+		authored_visual.scale = Vector3.ONE * (spec.visual_scale if spec else 1.0)
 		add_child(authored_visual)
 		for wheel_name in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
 			var wheel_root := authored_visual.find_child(wheel_name + "Root", true, false) as Node3D
@@ -227,6 +290,17 @@ func _build_original_visual() -> void:
 				_wheels.append(wheel_mesh)
 			if wheel_root and wheel_name in ["WheelFL", "WheelFR"]:
 				_front_wheels.append(wheel_root)
+		# Imported kits use lower-case names such as wheel-front-right. Resolve
+		# them once here so their visual steering and wheel spin stay functional.
+		if _wheels.is_empty():
+			for node in authored_visual.find_children("*", "Node3D", true, false):
+				var wheel_node := node as Node3D
+				var node_name := wheel_node.name.to_lower()
+				if "wheel" not in node_name:
+					continue
+				_wheels.append(wheel_node)
+				if "front" in node_name:
+					_front_wheels.append(wheel_node)
 		return
 
 	# Guarded fallback keeps the controller testable if an authored GLB is missing.

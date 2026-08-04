@@ -24,6 +24,7 @@ func _run() -> void:
 	game.vehicle.rotation.y = saved_yaw
 	game.vehicle.linear_velocity = saved_linear_velocity
 	game.vehicle.angular_velocity = saved_angular_velocity
+	game.vehicle.integrity = 46.0
 	var driving_save: Dictionary = game.save_system.snapshot()
 	var driving_data := driving_save.get("driving", {}) as Dictionary
 	_assert(bool(driving_data.get("active", false)), "Driving saves include active driving state")
@@ -43,6 +44,7 @@ func _run() -> void:
 	_assert(absf(angle_difference(game.vehicle.rotation.y, saved_yaw)) < 0.01, "Load restores vehicle heading")
 	_assert(game.vehicle.linear_velocity.distance_to(saved_linear_velocity) < 0.01, "Load restores vehicle velocity")
 	_assert(game.player.global_position.distance_to(saved_position) < 0.01, "Hidden player stays coherent with saved driving location")
+	_assert(is_equal_approx(game.vehicle.integrity, 46.0), "Fleet save restores vehicle integrity")
 
 	var legacy_save := driving_save.duplicate(true)
 	legacy_save.erase("driving")
@@ -52,6 +54,15 @@ func _run() -> void:
 	_assert(game.current_vehicle == null and game.player.control_enabled and game.player.visible, "Legacy save restores on-foot control")
 	_assert((game.player.collision_layer & (1 << 1)) != 0, "On-foot player restores collision participation")
 	_assert(game.camera_rig.target == game.player and not game.camera_rig.driving_mode, "Legacy save restores on-foot camera")
+
+	game.player.global_position = Vector3(-12.0, 0.25, 18.0)
+	game.player.velocity = Vector3(2.5, 0.0, -1.5)
+	var on_foot_save: Dictionary = game.save_system.snapshot()
+	game.player.global_position = Vector3(60.0, 12.0, 60.0)
+	game.player.velocity = Vector3(-9.0, -7.0, 8.0)
+	_assert(game.save_system.apply_snapshot(on_foot_save), "On-foot save loads")
+	_assert(game.player.global_position.distance_to(Vector3(-12.0, 0.25, 18.0)) < 0.01, "On-foot load restores the saved position")
+	_assert(game.player.velocity.distance_to(Vector3(2.5, 0.0, -1.5)) < 0.01, "On-foot load restores saved velocity instead of retaining pre-load momentum")
 
 	var state_before_invalid_load: Vector3 = game.player.global_position
 	var invalid_driving_save := legacy_save.duplicate(true)

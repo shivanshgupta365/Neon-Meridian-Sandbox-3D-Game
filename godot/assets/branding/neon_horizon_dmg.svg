@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#071833"/><stop offset="0.7" stop-color="#12375c"/><stop offset="1" stop-color="#061522"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0ae0df"/><stop offset="0.5" stop-color="#43f4d5"/><stop offset="1" stop-color="#0d9ec6"/></linearGradient>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bg)"/>
+  <circle cx="600" cy="278" r="166" fill="#ff705d"/>
+  <path d="M434 278h332M451 335h298M486 392h228" fill="none" stroke="#14335a" stroke-width="23"/>
+  <path d="M0 475h1200" stroke="url(#sea)" stroke-width="12"/>
+  <path d="M0 529h1200M0 578h1200M0 627h1200" stroke="#0b8fa9" stroke-width="5" opacity="0.7"/>
+  <path d="M0 475l105-83 38 83 69-132 32 132 71-69 22 69 68-156 46 156 64-92 39 92 53-181 42 181 82-112 41 112 96-142 45 142 93-83 39 83" fill="#061522"/>
+  <text x="600" y="102" fill="#f6f4e7" font-family="Avenir Next,Helvetica,sans-serif" font-size="58" font-weight="800" text-anchor="middle" letter-spacing="8">NEON MERIDIAN</text>
+  <text x="600" y="154" fill="#7eece7" font-family="Avenir Next,Helvetica,sans-serif" font-size="21" font-weight="600" text-anchor="middle" letter-spacing="5">NEON HORIZON EDITION</text>
+  <text x="600" y="681" fill="#d5f7ee" font-family="Avenir Next,Helvetica,sans-serif" font-size="19" text-anchor="middle" letter-spacing="2">DRAG THE GAME TO APPLICATIONS</text>
+</svg>

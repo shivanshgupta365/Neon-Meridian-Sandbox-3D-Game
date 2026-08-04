@@ -1,110 +1,109 @@
 # Neon Meridian
 
-Native Godot 4.7.1 rebuild of the archived Three.js prototype. This repository
-currently contains the foundation, benchmark-district, and four-mission vertical
-slice delivery gates, not the complete 3 km city or 24-mission campaign.
+**Neon Meridian** is an original, native Godot sandbox prototype: a neon-coastal
+crime-world vertical slice with three connected cities, driving, flight,
+enterable spaces, contracts, ambient civilians, mission progression, and a
+Mac-first release workflow. It is a private commercial source repository; it is
+not affiliated with, derived from, or a recreation of any existing game.
 
-## Current Milestone
+## Download The macOS App
 
-- Neon-coastal benchmark district rebuilt with shared 1K CC0 PBR surfaces,
-  layered Art Deco facades, reflective glazing, detailed urban props, shader
-  water, shoreline treatment, reflection probes, and distant skyline LODs.
-- Forward+ presentation pass with four-split soft shadows, SSAO, SSIL, filmic
-  tonemapping, restrained glow, atmospheric depth, and automatic or forced
-  day, sunset, and night lighting modes.
-- Custom Rook benchmark character with camera-relative movement.
-- Spring-arm third-person camera with independent orbit and zoom.
-- Custom four-probe `RigidBody3D` arcade vehicle controller.
-- Blender-authored hero sedan with visible wheels and lights.
-- Directed lane-graph traffic with shortest-path trips and vehicle takeover.
-- Ten sidewalk agents with civilian panic and hostile pursuit behavior.
-- Original Blender-authored sidearm, over-shoulder aiming, occluded hitscan,
-  reloads, melee, hit reactions, and health/ammo HUD.
-- A physically enterable Mirage Club benchmark interior.
-- Four linked blackout-conspiracy missions with markers and ordered checkpoints.
-- Witnessed five-level wanted heat with pursuing police responders and cooldown.
-- Heading-up minimap plus a pausing `M` full-district map.
-- Night Market ammunition shop, Meridian Motors service bay, economy, and
-  versioned quick save/load.
-- Native macOS universal and Windows x86_64 export presets.
+The current unsigned macOS application is published as a GitHub Release asset:
+[Neon Meridian 0.1.1](https://github.com/shivanshgupta365/neon-meridian/releases/tag/v0.1.1).
+
+1. Download `Neon Meridian 0.1.1.dmg` from the release.
+2. Open the DMG and drag **Neon Meridian** into Applications.
+3. Because this build is unsigned, Control-click the app and choose **Open** on
+   first launch. A signed and notarized distribution is a future release step.
+
+The DMG is intentionally attached to the release rather than committed to Git,
+so the source repository stays cloneable while the app remains downloadable.
+
+## What Is In 0.1.1
+
+- Three city identities: Neon Strand, Vice Bay, and Ironworks, with terminal
+  travel, city-transition fades, district markers, maps, and destination data.
+- A 12-class enterable ground-vehicle catalog, mixed traffic, vehicle paint,
+  ownership metadata, damage feedback, and an original static airport showcase
+  plane and helicopter.
+- Camera-relative on-foot controls, custom four-probe arcade vehicle handling,
+  flight controls, camera modes, Mac-safe graphics presets, and optional
+  day/sunset/night forcing.
+- Directed traffic routes, traffic lights, pedestrian yielding, player/NPC
+  collision reactions, distance-tiered civilians, and active-city budgets.
+- Over-shoulder combat, wanted heat, pickups, safety-tested mission checkpoint
+  recovery, contracts, contacts, civilian conversations, shops, garage access,
+  and enterable mission spaces.
+- A heading-up minimap, pausing `M` map, route guidance, save/load migration,
+  accessibility options, and an original 120-second tour composition source.
 
 ## Controls
 
-| Action | Input |
-| --- | --- |
-| Move / drive | `WASD` |
-| Sprint | `Shift` |
-| Jump / handbrake | `Space` |
-| Enter or exit nearest vehicle | `E` |
-| Aim / fire | Hold right mouse / left mouse |
-| Reload / melee | `R` / `Q` |
-| Interact / full map | `F` / `M` |
-| Cycle time mode (`AUTO` / `DAY` / `SUNSET` / `NIGHT`) | `T` |
-| Quick save / quick load | `F5` / `F9` |
-| Orbit camera | Mouse movement |
-| Zoom camera | Mouse wheel |
-| Release mouse | `Esc` |
+| Context | Action | Input |
+| --- | --- | --- |
+| On foot | Move / sprint / jump | `WASD` / `Shift` / `Space` |
+| Vehicle | Accelerate, brake/reverse, steer, handbrake | `W/S`, `A/D`, `Space` |
+| Interaction | Enter or exit / interact | `E` / `F` |
+| Combat | Aim / fire / reload / melee | Right mouse / left mouse / `R` / `Q` |
+| Camera | Cycle view / orbit / zoom | `V` / mouse / mouse wheel |
+| World | Full map / time mode / quality shortcut | `M` / `T` / `F2` or `Cmd+Shift+Tab` |
+| Persistence | Quick save / quick load | `F5` / `F9` |
+| UI | Pause, settings, release pointer | `Esc` |
 
-The runtime convention is fixed: one Godot unit is one meter and local `-Z` is
-forward for every character, vehicle, and traffic route.
+Runtime convention: one Godot unit is one meter and local `-Z` is forward for
+all player, vehicle, aircraft, and lane-graph roots.
 
-## Run
+## Source Layout
 
-Requires Godot 4.7.1 on `PATH`:
+```text
+godot/                 Native Godot project, runtime assets, tests, and docs
+godot/src/             Gameplay systems arranged by domain
+art-source/            Original Blender source and deterministic asset scripts
+legacy-web/            Archived browser prototype, excluded from native runtime
+marketing/             Source for the 120-second Neon Meridian tour composition
+scripts/               Native test, soak, export, and DMG packaging commands
+docs/                  Architecture, product rationale, and release recovery
+```
+
+Read [architecture](docs/ARCHITECTURE.md) for system boundaries and runtime
+flow, [design rationale](docs/DESIGN_RATIONALE.md) for product decisions and
+creative direction, and [releasing](docs/RELEASING.md) for reproducible builds.
+
+## Run And Verify
+
+Godot 4.7.1 and its export templates are required. Blender is only needed to
+rebuild original source models.
 
 ```sh
 ./scripts/run_native.sh
-```
-
-## Verify
-
-```sh
 ./scripts/test_native.sh
+./scripts/soak_traffic_30m.sh --diagnostic --ticks=600
 ```
 
-The suite checks parser/import health, camera-relative movement at multiple
-headings, visible vehicle-front alignment, throttle/reverse/steering direction,
-flat-road suspension stability, non-circular traffic trips, pedestrian facing,
-map clipping, forced time modes, population, enterable interiors, combat, and
-firearm occlusion.
+The native suite covers parser/import health, camera-relative movement, visible
+vehicle forward alignment, driving direction, road stability, traffic trips,
+map clipping, forced time modes, mission recovery, saves, accessibility,
+interiors, flight, impact behavior, city travel, and population tiers.
 
-## Export
-
-Install the Godot 4.7.1 export templates, then run:
+## Package A macOS DMG
 
 ```sh
-./scripts/export_native.sh
+./scripts/package_macos_dmg.sh
 ```
 
-Outputs are generated under `godot/builds/` and intentionally excluded from
-Git. macOS exports are unsigned development builds until release signing is
-configured.
+The script runs native verification, exports the application, creates the DMG,
+and mount-checks bundle metadata and icon resources. Generated builds remain
+outside Git and belong in GitHub Releases. See
+[releasing](docs/RELEASING.md) for the exact release checklist.
 
-## Art Pipeline
+## Asset And Brand Boundaries
 
-Blender source files live in `art-source/`; runtime models live in
-`godot/assets/models/`. Regenerate the original benchmark vehicle and sidearm
-with:
-
-```sh
-blender --background --python art-source/scripts/create_neon_sedan.py
-blender --background --python art-source/scripts/create_meridian_sidearm.py
-```
-
-Commercial use requires preserving license notices and keeping
-`LICENSES/ASSET_LEDGER.csv` current for every external asset.
+Original brand and hero-asset source is kept in `art-source/`. The project also
+uses license-audited CC0 support assets; every external or derived asset must be
+recorded in [the asset ledger](godot/ASSET_LEDGER.md). Do not add proprietary,
+paid, or unverified assets to this repository.
 
 ## Legacy Archive
 
-The previous browser prototype and its original asset packs are preserved in
-`legacy-web/`. The archive baseline is tagged `legacy-web-final`; it is not part
-of the native runtime.
-
-## Delivery Status
-
-Completed: Gates 1–3 (foundation, benchmark district, vertical slice).
-
-Not yet produced: streamed six-district city, full campaign, vehicle/character
-catalog, rain, boats/motorcycles, property progression, release signing,
-accessibility pass, controller support, and later co-op prototype. See
-`godot/docs/ARCHITECTURE.md` for the tested boundaries and next gate.
+`legacy-web/` preserves the earlier browser experiment. It is not part of the
+native application runtime. The current native source is the active project.

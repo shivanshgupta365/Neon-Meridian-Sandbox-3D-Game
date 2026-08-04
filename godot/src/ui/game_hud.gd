@@ -3,6 +3,7 @@ extends CanvasLayer
 
 var player: RookController
 var vehicle: ArcadeVehicle
+var aircraft: FlyableAircraft
 var day_night: DayNightSystem
 var camera_rig: ThirdPersonCamera
 var combat: CombatSystem
@@ -30,13 +31,22 @@ var notification_label: Label
 var notification_backdrop: Panel
 var phone_panel: Panel
 var phone_label: Label
+var controls_label: Label
+var settings_panel: Panel
+var settings_label: Label
+var settings_open := false
+var settings_tab := 0
 var _notification_time := 0.0
 var show_debug_telemetry := false
 
+const SETTINGS_TABS := ["DISPLAY", "CAMERA", "ACCESSIBILITY", "TIME", "CONTROLS"]
 
-func setup(player_value: RookController, vehicle_value: ArcadeVehicle, day_night_value: DayNightSystem, camera_value: ThirdPersonCamera, combat_value: CombatSystem, pedestrian_value: PedestrianSystem) -> void:
+
+func setup(player_value: RookController, vehicle_value: ArcadeVehicle, aircraft_value: FlyableAircraft, day_night_value: DayNightSystem, camera_value: ThirdPersonCamera, combat_value: CombatSystem, pedestrian_value: PedestrianSystem) -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	player = player_value
 	vehicle = vehicle_value
+	aircraft = aircraft_value
 	day_night = day_night_value
 	camera_rig = camera_value
 	combat = combat_value
@@ -47,17 +57,18 @@ func setup(player_value: RookController, vehicle_value: ArcadeVehicle, day_night
 func _process(_delta: float) -> void:
 	if not mode_label:
 		return
-	var driving := vehicle.player_controlled
-	mode_label.text = "DRIVING" if driving else "ON FOOT"
-	speed_label.text = "%03d km/h" % int(abs(vehicle.forward_speed()) * 3.6) if driving else ""
+	var driving := is_instance_valid(vehicle) and vehicle.player_controlled
+	var flying := is_instance_valid(aircraft) and aircraft.player_controlled
+	mode_label.text = "FLYING" if flying else ("DRIVING" if driving else "ON FOOT")
+	speed_label.text = "%03d km/h" % int((aircraft.forward_speed() if flying else abs(vehicle.forward_speed())) * 3.6) if driving or flying else ""
 	clock_label.text = "TIME %s  //  %s  //  %s" % [day_night.mode_name(), day_night.formatted_time(), day_night.phase_name()]
-	quality_label.text = "QUALITY %s  //  CMD+SHIFT+TAB" % day_night.render_quality_name()
+	quality_label.text = "QUALITY %s  //  ESC SETTINGS" % day_night.render_quality_name()
 	if accessibility:
 		accessibility_label.text = "ACCESS  %s" % accessibility.summary()
 	health_label.text = "HEALTH  %03d" % int(player.health)
 	ammo_label.text = combat.ammo_text()
-	ammo_label.visible = not driving
-	crosshair.visible = combat.aiming and not driving
+	ammo_label.visible = not driving and not flying
+	crosshair.visible = combat.aiming and not driving and not flying
 	if missions:
 		mission_title_label.text = missions.title()
 		objective_label.text = missions.objective()
@@ -72,12 +83,14 @@ func _process(_delta: float) -> void:
 	_notification_time = maxf(_notification_time - _delta, 0.0)
 	notification_label.visible = _notification_time > 0.0
 	notification_backdrop.visible = notification_label.visible
-	var target_position := vehicle.global_position if driving else player.global_position
+	var target_position := aircraft.global_position if flying else (vehicle.global_position if driving else player.global_position)
 	debug_label.visible = show_debug_telemetry
 	if show_debug_telemetry:
 		debug_label.text = "POSITION  %6.1f  %5.1f  %6.1f\nFORWARD AXIS  -Z  //  NPC %02d\nPHYSICS  60 HZ / JOLT" % [target_position.x, target_position.y, target_position.z, pedestrians.get_active_agents().size()]
 	if sandbox and sandbox.phone_open:
 		prompt_label.text = "TAB SELECT CONTACT   ENTER ACCEPT   P CLOSE PHONE"
+	elif flying:
+		prompt_label.text = "W THROTTLE   S BRAKE   A / D TURN   SPACE LIFT   CTRL DESCEND   E LAND / EXIT"
 	elif driving:
 		prompt_label.text = "E  EXIT VEHICLE"
 	else:
@@ -86,7 +99,15 @@ func _process(_delta: float) -> void:
 			prompt_label.text = interaction_prompt
 		else:
 			var distance := player.global_position.distance_to(vehicle.global_position)
-			prompt_label.text = "E  ENTER NEON SEDAN" if distance < 4.2 else "EXPLORE NEON STRAND"
+			var plane_distance := player.global_position.distance_to(aircraft.global_position) if is_instance_valid(aircraft) else INF
+			if plane_distance < 8.0:
+				prompt_label.text = "E  BOARD %s" % aircraft.display_label
+			else:
+				prompt_label.text = "E  ENTER %s" % vehicle.display_name() if distance < 4.2 else "EXPLORE THREE CITIES"
+	if controls_label:
+		controls_label.text = _controls_text(driving, flying)
+	if settings_label:
+		settings_label.text = _settings_text()
 
 
 func bind_progression(mission_value: MissionSystem, wanted_value: WantedSystem, interaction_value: WorldInteractionSystem) -> void:
@@ -101,9 +122,102 @@ func bind_sandbox(sandbox_value: SandboxProgressionSystem, accessibility_value: 
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause_cursor"):
+		# The full map owns Esc while it is visible; do not reopen settings under it.
+		var map_owner := _map_system_sibling()
+		if is_instance_valid(map_owner) and map_owner.map_open:
+			return
+		toggle_settings()
+		get_viewport().set_input_as_handled()
+		return
+	if settings_open and event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_1:
+				settings_tab = 0
+			KEY_2:
+				settings_tab = 1
+			KEY_3:
+				settings_tab = 2
+			KEY_4:
+				settings_tab = 3
+			KEY_5:
+				settings_tab = 4
+			KEY_LEFT:
+				settings_tab = posmod(settings_tab - 1, SETTINGS_TABS.size())
+			KEY_RIGHT, KEY_TAB:
+				settings_tab = posmod(settings_tab + 1, SETTINGS_TABS.size())
+			KEY_ENTER, KEY_SPACE:
+				_adjust_selected_setting()
+			KEY_A:
+				if settings_tab == 2 and accessibility:
+					accessibility.toggle_aim_assist()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and (event.physical_keycode == KEY_F2 or (event.physical_keycode == KEY_TAB and event.shift_pressed and (event.meta_pressed or event.ctrl_pressed))):
 		day_night.cycle_render_quality()
 		get_viewport().set_input_as_handled()
+
+
+func toggle_settings() -> void:
+	settings_open = not settings_open
+	if settings_panel:
+		settings_panel.visible = settings_open
+	get_tree().paused = settings_open
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if settings_open else Input.MOUSE_MODE_CAPTURED
+
+
+func _settings_text() -> String:
+	var view := camera_rig.view_name() if camera_rig else "STANDARD"
+	var access := accessibility.summary() if accessibility else "CAM STANDARD  //  AIM ON"
+	var tabs := ""
+	for index in range(SETTINGS_TABS.size()):
+		var marker := ">" if index == settings_tab else " "
+		tabs += "%s[%d %s] " % [marker, index + 1, SETTINGS_TABS[index]]
+	var content := ""
+	match settings_tab:
+		0:
+			content = "DISPLAY\nQUALITY  %s\nENTER / SPACE  CHANGE QUALITY\nF2 OR CMD+SHIFT+TAB  QUICK CHANGE" % day_night.render_quality_name()
+		1:
+			content = "CAMERA\nVIEW  %s\nENTER / SPACE  CYCLE CLOSE / STANDARD / WIDE\nV ALSO CYCLES THE ACTIVE MODE" % view
+		2:
+			content = "ACCESSIBILITY\n%s\nENTER / SPACE  CAMERA SENSITIVITY\nA  TOGGLE AIM ASSIST" % access
+		3:
+			content = "TIME\nMODE  %s\nENTER / SPACE  AUTO / DAY / SUNSET / NIGHT" % day_night.mode_name()
+		_:
+			content = "CONTROLS\nON FOOT: WASD, SHIFT, RMB/LMB, R, Q, E, F\nDRIVING: WASD, SPACE, E, V\nFLIGHT: W/S, A/D, SPACE, CTRL, E, V\nMAP: M   PHONE: P   PAUSE: ESC"
+	return "SETTINGS\n%s\n\n%s\n\nQUALITY %s  //  AIM ASSIST %s\nLEFT / RIGHT OR 1-5 SELECT TAB  //  ESC CLOSE" % [tabs, content, day_night.render_quality_name(), "ON" if accessibility and accessibility.aim_assist_enabled else "OFF"]
+
+
+func _adjust_selected_setting() -> void:
+	match settings_tab:
+		0:
+			day_night.cycle_render_quality()
+		1:
+			if camera_rig:
+				show_notification("CAMERA %s" % camera_rig.cycle_view())
+		2:
+			if accessibility:
+				accessibility.cycle_camera_sensitivity()
+		3:
+			day_night.cycle_time_mode()
+
+
+func _map_system_sibling() -> MapSystem:
+	var root := get_parent()
+	if not is_instance_valid(root):
+		return null
+	for sibling in root.get_children():
+		if sibling is MapSystem:
+			return sibling as MapSystem
+	return null
+
+
+func _controls_text(driving: bool, flying := false) -> String:
+	if flying:
+		return "FLIGHT\nW / S  THROTTLE / BRAKE     A / D  TURN\nSPACE  LIFT     CTRL  DESCEND\nE  EXIT AFTER LANDING   V  CAMERA VIEW\nM  MAP            ESC  SETTINGS"
+	if driving:
+		return "DRIVING\nW / S  THROTTLE / BRAKE / REVERSE\nA / D  STEER     SPACE  HANDBRAKE\nE  EXIT VEHICLE   V  CAMERA VIEW\nM  MAP            ESC  SETTINGS"
+	return "ON FOOT\nWASD / ARROWS  MOVE     SHIFT  SPRINT\nRMB AIM   LMB FIRE   R RELOAD   Q MELEE\nE VEHICLE   F INTERACT   V CAMERA\nM MAP   P PHONE   ESC SETTINGS"
 
 
 func show_notification(message: String) -> void:
@@ -139,7 +253,7 @@ func _build_ui() -> void:
 	clock_label.position = Vector2(12, 12)
 	clock_label.size = Vector2(356, 30)
 	clock_panel.add_child(clock_label)
-	quality_label = _label("QUALITY STANDARD  //  CMD+SHIFT+TAB", 13, Color("71e7ed"))
+	quality_label = _label("QUALITY STANDARD  //  ESC SETTINGS", 13, Color("71e7ed"))
 	quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	quality_label.position = Vector2(12, 43)
 	quality_label.size = Vector2(356, 24)
@@ -177,11 +291,21 @@ func _build_ui() -> void:
 	money_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(money_label)
 
-	var controls := _panel(Vector2(28, -206), Vector2(420, 178), Color(0.025, 0.04, 0.09, 0.84), false, true)
+	var controls := _panel(Vector2(28, -182), Vector2(420, 154), Color(0.025, 0.04, 0.09, 0.84), false, true)
 	add_child(controls)
-	var controls_label := _label("WASD / LEFT STICK MOVE   RMB / LB AIM   LMB / RB FIRE\nR RELOAD   Q MELEE   F INTERACT   M MAP   P PHONE\nSHIFT SPRINT   SPACE / A JUMP OR BRAKE   E / Y ENTER\nF5 SAVE   F9 LOAD   BACKSPACE RETRY MISSION\nT TIME   CMD+SHIFT+TAB QUALITY   ] CAMERA   [ AIM ASSIST", 13, Color("dbe6f4"))
+	controls_label = _label("ON FOOT", 13, Color("dbe6f4"))
 	controls_label.position = Vector2(18, 15)
 	controls.add_child(controls_label)
+
+	settings_panel = _panel(Vector2(-290, -236), Vector2(580, 472), Color(0.015, 0.03, 0.075, 0.97), false, false)
+	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+	settings_panel.visible = false
+	settings_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(settings_panel)
+	settings_label = _label("SETTINGS", 18, Color("e7f5ff"))
+	settings_label.position = Vector2(34, 28)
+	settings_label.size = Vector2(512, 400)
+	settings_panel.add_child(settings_label)
 
 	phone_panel = _panel(Vector2(-300, -164), Vector2(600, 132), Color(0.015, 0.03, 0.075, 0.94), false, true)
 	phone_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

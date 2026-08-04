@@ -14,12 +14,16 @@ func _run() -> void:
 	await physics_frame
 
 	_test_camera_initialization(game.camera_rig)
+	_test_missing_controller_actions_are_safe(game.camera_rig)
 	_test_persistent_camera_zoom(game.camera_rig, game.player)
+	_test_independent_camera_zoom_modes(game.camera_rig, game.player, game.vehicle)
+	_test_camera_view_presets(game.camera_rig, game.player, game.vehicle)
 	_test_camera_recenter(game.camera_rig, game.vehicle)
 	await _test_camera_blocks_vehicle_layer(game.camera_rig, game)
 	_test_map_wheel_consumption(game.map_system)
 	_test_full_map_drag_pan(game.map_system)
 	_test_map_repeat_and_state_safety(game.map_system)
+	_test_map_esc_priority(game.map_system, game.hud)
 	_test_map_visibility_redraw_guard(game.map_system)
 	_test_active_vehicle_map_target(game.map_system, game)
 	_test_map_clipping(game.map_system.full_map)
@@ -36,6 +40,12 @@ func _test_camera_initialization(camera: ThirdPersonCamera) -> void:
 	_assert(is_instance_valid(spring) and is_instance_valid(camera.camera), "Camera rig constructs its spring arm and gameplay camera")
 	if is_instance_valid(spring):
 		_assert((spring.collision_mask & (1 << 2)) != 0, "Camera spring arm scans vehicle collision layer")
+
+
+func _test_missing_controller_actions_are_safe(camera: ThirdPersonCamera) -> void:
+	for action in [&"look_left", &"look_right", &"look_up", &"look_down"]:
+		InputMap.erase_action(action)
+	_assert(camera.get_controller_look() == Vector2.ZERO, "Camera ignores unavailable controller look actions without runtime errors")
 
 
 func _test_persistent_camera_zoom(camera: ThirdPersonCamera, player: Node3D) -> void:
@@ -60,6 +70,51 @@ func _test_camera_recenter(camera: ThirdPersonCamera, vehicle: Node3D) -> void:
 	camera.recenter(vehicle)
 	var expected_yaw := AxisConventions.yaw_for_forward(AxisConventions.planar_forward(vehicle.global_transform.basis))
 	_assert(absf(angle_difference(camera.yaw, expected_yaw)) < 0.001, "Camera recenter aligns to target forward direction")
+
+
+func _test_independent_camera_zoom_modes(camera: ThirdPersonCamera, player: Node3D, vehicle: Node3D) -> void:
+	camera.on_foot_zoom_offset = 0.0
+	camera.driving_zoom_offset = 0.0
+	camera.flight_zoom_offset = 0.0
+	camera.set_target(player, 1.48, false)
+	var wheel_down := InputEventMouseButton.new()
+	wheel_down.pressed = true
+	wheel_down.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	camera._unhandled_input(wheel_down)
+	var on_foot_distance := camera.desired_distance
+	camera.set_target(vehicle, 1.15, true)
+	_assert(is_equal_approx(camera.desired_distance, camera.driving_distance), "Driving camera starts from its own zoom preference")
+	camera._unhandled_input(wheel_down)
+	var driving_distance := camera.desired_distance
+	camera.set_target(vehicle, 3.0, true, true)
+	_assert(is_equal_approx(camera.desired_distance, 17.0), "Flight camera starts from its own zoom preference")
+	camera._unhandled_input(wheel_down)
+	var flight_distance := camera.desired_distance
+	var saved := camera.serialize_views()
+	camera.on_foot_zoom_offset = 0.0
+	camera.driving_zoom_offset = 0.0
+	camera.flight_zoom_offset = 0.0
+	camera.apply_views(saved)
+	camera.set_target(player, 1.48, false)
+	_assert(is_equal_approx(camera.desired_distance, on_foot_distance), "On-foot wheel zoom persists after target changes and save restore")
+	camera.set_target(vehicle, 1.15, true)
+	_assert(is_equal_approx(camera.desired_distance, driving_distance), "Driving wheel zoom persists independently")
+	camera.set_target(vehicle, 3.0, true, true)
+	_assert(is_equal_approx(camera.desired_distance, flight_distance), "Flight wheel zoom persists independently")
+
+
+func _test_camera_view_presets(camera: ThirdPersonCamera, player: Node3D, vehicle: Node3D) -> void:
+	camera.set_target(player, 1.48, false)
+	camera.on_foot_view_index = 1
+	_assert(camera.cycle_view() == "WIDE" and camera.on_foot_view_index == 2, "V camera cycle advances on-foot view to WIDE")
+	camera.set_target(vehicle, 1.15, true)
+	camera.driving_view_index = 1
+	_assert(camera.cycle_view() == "WIDE" and camera.driving_view_index == 2, "V camera cycle advances driving view independently")
+	var saved := camera.serialize_views()
+	camera.on_foot_view_index = 0
+	camera.driving_view_index = 0
+	camera.apply_views(saved)
+	_assert(camera.on_foot_view_index == 2 and camera.driving_view_index == 2, "Camera view presets serialize independently")
 
 
 func _test_camera_blocks_vehicle_layer(camera: ThirdPersonCamera, game: Node3D) -> void:
@@ -134,6 +189,18 @@ func _test_map_repeat_and_state_safety(map_system: MapSystem) -> void:
 	map_system.set_map_open(false)
 	_assert(not paused and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Closing the map restores prior pause and cursor state")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _test_map_esc_priority(map_system: MapSystem, hud: GameHUD) -> void:
+	hud.settings_open = false
+	map_system.set_map_open(true)
+	var esc := InputEventAction.new()
+	esc.action = &"pause_cursor"
+	esc.pressed = true
+	hud._unhandled_input(esc)
+	_assert(not hud.settings_open and map_system.map_open, "HUD leaves Esc to the open map instead of opening settings")
+	map_system._unhandled_input(esc)
+	_assert(not map_system.map_open, "Esc closes the open map after HUD yields input")
 
 
 func _test_map_visibility_redraw_guard(map_system: MapSystem) -> void:

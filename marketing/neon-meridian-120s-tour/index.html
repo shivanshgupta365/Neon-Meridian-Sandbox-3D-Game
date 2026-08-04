@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; margin: 0; overflow: hidden; background: #061522; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #061522; }
+      #global-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(10,224,223,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(10,224,223,.08) 1px, transparent 1px); background-size: 96px 96px; opacity: .08; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="120" data-width="1920" data-height="1080">
+      <div id="global-grid" class="clip" data-start="0" data-duration="120" data-track-index="0" data-layout-ignore></div>
+      <div id="scene-horizon-promise" class="clip" data-composition-id="01-horizon-promise" data-composition-src="compositions/01-horizon-promise.html" data-start="0" data-duration="12" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="scene-three-city-atlas" class="clip" data-composition-id="02-three-city-atlas" data-composition-src="compositions/02-three-city-atlas.html" data-start="12" data-duration="14" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="scene-neon-strand" class="clip" data-composition-id="03-neon-strand" data-composition-src="compositions/03-neon-strand.html" data-start="26" data-duration="14" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="scene-vice-bay" class="clip" data-composition-id="04-vice-bay" data-composition-src="compositions/04-vice-bay.html" data-start="40" data-duration="14" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="scene-ironworks" class="clip" data-composition-id="05-ironworks" data-composition-src="compositions/05-ironworks.html" data-start="54" data-duration="14" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="scene-fleet-in-color" class="clip" data-composition-id="06-fleet-in-color" data-composition-src="compositions/06-fleet-in-color.html" data-start="68" data-duration="14" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="scene-living-city" class="clip" data-composition-id="07-living-city" data-composition-src="compositions/07-living-city.html" data-start="82" data-duration="14" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="scene-meridian-airport" class="clip" data-composition-id="08-meridian-airport" data-composition-src="compositions/08-meridian-airport.html" data-start="96" data-duration="12" data-track-index="1" data-width="1920" data-height="1080"></div>
+      <div id="scene-your-meridian" class="clip" data-composition-id="09-your-meridian" data-composition-src="compositions/09-your-meridian.html" data-start="108" data-duration="12" data-track-index="1" data-width="1920" data-height="1080"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.to("#global-grid", { opacity: .18, duration: 60, ease: "sine.inOut" }, 0);
+      tl.to("#global-grid", { opacity: .08, duration: 60, ease: "sine.inOut" }, 60);
+      window.__timelines.main = tl;
+    </script>
+  </body>
+</html>

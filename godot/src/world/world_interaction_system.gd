@@ -10,17 +10,24 @@ const GARAGE_POSITION := Vector3(34.0, 0.3, 68.0)
 var player: RookController
 var combat: CombatSystem
 var vehicle_provider: Callable
+var city_manager: CityManager
 var money := 250
 var _markers: Dictionary = {}
+var _marker_data: Dictionary = {}
 var owned_vehicle_ids: Dictionary = {}
 
 
-func setup(player_value: RookController, combat_value: CombatSystem, vehicle_provider_value: Callable) -> void:
+func setup(player_value: RookController, combat_value: CombatSystem, vehicle_provider_value: Callable, manager_value: CityManager = null) -> void:
 	player = player_value
 	combat = combat_value
 	vehicle_provider = vehicle_provider_value
-	_build_marker(&"shop", SHOP_POSITION, Color("ffcf70"), "NIGHT MARKET")
-	_build_marker(&"garage", GARAGE_POSITION, Color("58e3d6"), "MERIDIAN MOTORS")
+	city_manager = manager_value
+	register_marker(&"shop", SHOP_POSITION, Color("ffcf70"), "NIGHT MARKET", "F  NIGHT MARKET  //  AMMO $50")
+	register_marker(&"garage", GARAGE_POSITION, Color("58e3d6"), "MERIDIAN MOTORS", "F REGISTER / REPAIR   G PAINT   H HANDLING")
+	register_marker(&"mission_office", Vector3(52.0, 0.3, -25.0), Color("ff76be"), "MIRAGE CLUB", "F  MISSION OFFICE  //  CONTACTS")
+	register_marker(&"safehouse", Vector3(-32.0, 0.3, 72.0), Color("7ae7d1"), "SAFEHOUSE", "F  SAFEHOUSE  //  RESTORE HEALTH")
+	register_marker(&"airport_terminal", AirportDistrict.TERMINAL_POSITION + Vector3(-24.0, 0.0, -8.0), Color("75d8ff"), "AIRPORT TERMINAL", "F  AIRPORT TERMINAL  //  FLIGHT INFO")
+	_register_city_terminals()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -35,6 +42,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func interact_nearest() -> StringName:
 	var id := nearest_interaction()
 	if id.is_empty():
+		var npc_line := _nearest_npc_line()
+		if not npc_line.is_empty():
+			notification_requested.emit("CIVILIAN // " + npc_line)
+			interacted.emit(&"npc_talk")
+			return &"npc_talk"
 		return StringName()
 	if id == &"shop":
 		if money >= 50 and combat.reserve_ammo < 96:
@@ -55,6 +67,16 @@ func interact_nearest() -> StringName:
 				notification_requested.emit("VEHICLE REPAIRED  //  %s" % current_vehicle.garage_summary())
 		else:
 			notification_requested.emit("BRING A VEHICLE INTO THE GARAGE")
+	elif id == &"safehouse":
+		player.health = player.max_health
+		notification_requested.emit("SAFEHOUSE  //  HEALTH RESTORED")
+	elif id == &"mission_office":
+		notification_requested.emit("MIRAGE CONTACT  //  P OPENS CONTRACTS")
+	elif id == &"airport_terminal":
+		notification_requested.emit("AIRPORT TERMINAL  //  REGIONAL FLIGHT ON RUNWAY")
+	else:
+		var data: Dictionary = _marker_data.get(id, {}) as Dictionary
+		notification_requested.emit(str(data.get("label", "INTERACTION")))
 	interacted.emit(id)
 	return id
 
@@ -107,10 +129,9 @@ func nearest_interaction() -> StringName:
 
 func prompt_text() -> String:
 	var id := nearest_interaction()
-	if id == &"shop":
-		return "F  NIGHT MARKET  //  AMMO $50"
-	if id == &"garage":
-		return "F REGISTER / REPAIR   G PAINT   H HANDLING"
+	if not id.is_empty():
+		var data: Dictionary = _marker_data.get(id, {}) as Dictionary
+		return str(data.get("prompt", "F  INTERACT"))
 	var npc_line := _nearest_npc_line()
 	if not npc_line.is_empty():
 		return "F  TALK  //  %s" % npc_line
@@ -141,6 +162,47 @@ func garage_roster() -> String:
 	return "GARAGE: " + ", ".join(ids)
 
 
+func register_marker(id: StringName, position_value: Vector3, color: Color, label_text: String, prompt: String) -> void:
+	if _markers.has(id):
+		set_marker_position(id, position_value)
+		_marker_data[id] = {"position": position_value, "color": color, "label": label_text, "prompt": prompt}
+		return
+	_build_marker(id, position_value, color, label_text)
+	_marker_data[id] = {"position": position_value, "color": color, "label": label_text, "prompt": prompt}
+
+
+func set_marker_position(id: StringName, position_value: Vector3) -> void:
+	var marker := _markers.get(id) as Node3D
+	if not is_instance_valid(marker):
+		return
+	marker.global_position = position_value
+	var data: Dictionary = _marker_data.get(id, {}) as Dictionary
+	data["position"] = position_value
+	_marker_data[id] = data
+
+
+func set_marker_visible(id: StringName, visible_value: bool) -> void:
+	var marker := _markers.get(id) as Node3D
+	if is_instance_valid(marker):
+		marker.visible = visible_value
+	var data: Dictionary = _marker_data.get(id, {}) as Dictionary
+	data["visible"] = visible_value
+	_marker_data[id] = data
+
+
+func get_map_markers() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for id_value in _marker_data:
+		var id := id_value as StringName
+		var data: Dictionary = _marker_data[id] as Dictionary
+		if data.get("visible", true) == false:
+			continue
+		result.append({
+			"id": id, "position": data.get("position", Vector3.ZERO), "color": data.get("color", Color.WHITE), "label": data.get("label", ""),
+		})
+	return result
+
+
 func _nearest_npc_line() -> String:
 	var nearest: PedestrianAgent
 	var nearest_distance := 3.2
@@ -153,6 +215,20 @@ func _nearest_npc_line() -> String:
 			nearest = agent
 			nearest_distance = distance
 	return nearest.ambient_line() if nearest else ""
+
+
+func _register_city_terminals() -> void:
+	if not is_instance_valid(city_manager):
+		return
+	for definition in city_manager.definitions:
+		var destination_id := city_manager.next_city_id(definition.id)
+		var destination := city_manager.get_definition(destination_id)
+		if not destination:
+			continue
+		register_marker(
+			StringName("travel_to_%s" % destination_id), definition.travel_terminal, definition.accent,
+			"%s TRANSIT" % definition.display_name, "F  TRAVEL  //  %s" % destination.display_name
+		)
 
 
 func _build_marker(id: StringName, pos: Vector3, color: Color, label_text: String) -> void:

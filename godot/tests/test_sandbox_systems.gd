@@ -15,6 +15,7 @@ func _run() -> void:
 	game.traffic.set_physics_process(false)
 
 	_test_accessibility_and_mac_quality_shortcut(game)
+	_test_settings_and_camera_bindings(game)
 	_test_garage_ownership_and_customization(game)
 	await _test_contracts_and_collectibles(game)
 	_test_wanted_search_feedback(game)
@@ -42,6 +43,18 @@ func _test_accessibility_and_mac_quality_shortcut(game: Node3D) -> void:
 	var initial_sensitivity: int = game.accessibility.sensitivity_index
 	game.accessibility._unhandled_input(_pressed_key(KEY_BRACKETRIGHT))
 	_assert(game.accessibility.sensitivity_index != initial_sensitivity, "Accessibility action cycles camera sensitivity")
+
+
+func _test_settings_and_camera_bindings(game: Node3D) -> void:
+	_assert(InputMap.has_action("cycle_camera_view"), "V camera-view action is registered")
+	var view_event := _pressed_key(KEY_V)
+	game._unhandled_input(view_event)
+	_assert(game.camera_rig.view_name() == "WIDE", "V advances the visible camera preset")
+	game.hud.toggle_settings()
+	_assert(game.hud.settings_open and paused, "Esc settings panel pauses the simulation")
+	_assert("QUALITY" in game.hud._settings_text() and "AIM ASSIST" in game.hud._settings_text(), "Settings exposes display and accessibility controls")
+	_assert("ON FOOT" in game.hud._controls_text(false) and "DRIVING" in game.hud._controls_text(true), "HUD uses contextual organized control groups")
+	game.hud.toggle_settings()
 
 
 func _test_garage_ownership_and_customization(game: Node3D) -> void:
@@ -87,6 +100,16 @@ func _test_contracts_and_collectibles(game: Node3D) -> void:
 	game.interactions.owned_vehicle_ids.clear()
 	game.interactions.apply_save(ownership_save)
 	_assert(game.vehicle.owned, "Garage ownership is reapplied to the registered vehicle after loading")
+
+	game._enter_vehicle(game.vehicle)
+	var airport_money_before: int = game.interactions.money
+	_assert(game.sandbox.start_contract(&"airport_relay"), "Airport Relay contract starts")
+	var relay: Dictionary = SandboxProgressionSystem.CONTRACTS["airport_relay"]
+	for waypoint in relay["waypoints"] as Array:
+		game.vehicle.global_position = waypoint as Vector3
+		await physics_frame
+	_assert(game.sandbox.active_contract_id.is_empty(), "Airport Relay completes through cargo-bay delivery")
+	_assert(game.interactions.money > airport_money_before and int(game.sandbox.reputation["Meridian Airport"]) > 0, "Airport Relay awards airport reputation")
 
 
 func _test_wanted_search_feedback(game: Node3D) -> void:

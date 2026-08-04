@@ -7,11 +7,12 @@ const MINIMAP_VIEW_MARGIN := Vector2(7.0, 7.0)
 const MINIMAP_VIEW_SIZE := Vector2(180.0, 180.0)
 const MINIMAP_WORLD_RANGE := 70.0
 const FULL_MAP_SIZE := Vector2(960.0, 660.0)
-const FULL_MAP_DEFAULT_WORLD_RANGE := 125.0
+const FULL_MAP_DEFAULT_WORLD_RANGE := 760.0
 const FULL_MAP_MIN_WORLD_RANGE := 65.0
-const FULL_MAP_MAX_WORLD_RANGE := 150.0
+const FULL_MAP_MAX_WORLD_RANGE := 1000.0
 const FULL_MAP_ZOOM_STEP := 10.0
-const FULL_MAP_PAN_LIMIT := 105.0
+const FULL_MAP_PAN_MIN := Vector2(-560.0, -500.0)
+const FULL_MAP_PAN_MAX := Vector2(900.0, 460.0)
 
 var map_open := false
 var minimap: MeridianMapView
@@ -94,8 +95,8 @@ func set_map_open(active: bool) -> void:
 func _pan_full_map(screen_delta: Vector2) -> void:
 	var smallest_dimension := maxf(minf(full_map.size.x, full_map.size.y), 1.0)
 	var meters_per_pixel := full_map.world_range * 2.0 / smallest_dimension
-	full_map.center_world.x = clampf(full_map.center_world.x - screen_delta.x * meters_per_pixel, -FULL_MAP_PAN_LIMIT, FULL_MAP_PAN_LIMIT)
-	full_map.center_world.z = clampf(full_map.center_world.z - screen_delta.y * meters_per_pixel, -FULL_MAP_PAN_LIMIT, FULL_MAP_PAN_LIMIT)
+	full_map.center_world.x = clampf(full_map.center_world.x - screen_delta.x * meters_per_pixel, FULL_MAP_PAN_MIN.x, FULL_MAP_PAN_MAX.x)
+	full_map.center_world.z = clampf(full_map.center_world.z - screen_delta.y * meters_per_pixel, FULL_MAP_PAN_MIN.y, FULL_MAP_PAN_MAX.y)
 
 
 func _build_minimap(player: RookController, mission: MissionSystem, wanted: WantedSystem, interactions: WorldInteractionSystem) -> void:

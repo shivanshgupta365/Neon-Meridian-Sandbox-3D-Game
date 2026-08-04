@@ -3,6 +3,14 @@ extends CharacterBody3D
 
 signal downed(agent: PedestrianAgent)
 
+enum SimulationTier {
+	FULL,
+	REDUCED,
+	DORMANT,
+}
+
+const REDUCED_SIMULATION_INTERVAL := 0.2
+
 @export var movement_speed := 2.2
 @export var hostile := false
 
@@ -13,9 +21,12 @@ var health := 100.0
 var active := true
 var alerted := false
 var panic_time := 0.0
+var simulation_tier: SimulationTier = SimulationTier.FULL
+var mission_resolved := false
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _attack_cooldown := 0.0
 var _respawn_time := 0.0
+var _reduced_simulation_time := 0.0
 var _spawn_position := Vector3.ZERO
 var mission_identity := StringName()
 var faction_name := "CIVIC"
@@ -31,6 +42,7 @@ var _stride_time := 0.0
 
 func configure(profile_index: int, hostile_value: bool, player_value: RookController, route: Array[Vector3]) -> void:
 	hostile = hostile_value
+	mission_resolved = false
 	mission_identity = StringName("viper_%d" % profile_index) if hostile else StringName()
 	faction_name = "MERIDIAN VIPERS" if hostile else ["BEACH CREW", "MARKET REGULAR", "OFFICE SHIFT", "NIGHT WALKER"][profile_index % 4]
 	player = player_value
@@ -52,14 +64,29 @@ func _ready() -> void:
 	add_to_group("pedestrians")
 	if hostile:
 		add_to_group("hostiles")
+	set_simulation_tier(simulation_tier)
 
 
 func _physics_process(delta: float) -> void:
+	if mission_resolved:
+		velocity = Vector3.ZERO
+		return
 	if not active:
 		_respawn_time -= delta
 		if _respawn_time <= 0.0:
 			_respawn()
 		return
+	if simulation_tier == SimulationTier.DORMANT:
+		velocity = Vector3.ZERO
+		return
+	if simulation_tier == SimulationTier.REDUCED:
+		_reduced_simulation_time += delta
+		if _reduced_simulation_time < REDUCED_SIMULATION_INTERVAL:
+			return
+		delta = _reduced_simulation_time
+		_reduced_simulation_time = 0.0
+	else:
+		_reduced_simulation_time = 0.0
 
 	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 	panic_time = maxf(panic_time - delta, 0.0)
@@ -109,7 +136,7 @@ func hear_gunshot(origin: Vector3) -> void:
 
 
 func apply_damage(amount: float, hit_direction := Vector3.ZERO) -> void:
-	if not active:
+	if not active or mission_resolved:
 		return
 	health -= amount
 	alerted = true
@@ -124,6 +151,44 @@ func apply_damage(amount: float, hit_direction := Vector3.ZERO) -> void:
 		_respawn_time = 8.0
 		set_collision_layer_value(2, false)
 		downed.emit(self)
+
+
+func set_simulation_tier(tier_value: SimulationTier) -> void:
+	simulation_tier = SimulationTier.FULL if hostile else tier_value
+	if mission_resolved or not active:
+		velocity = Vector3.ZERO
+		set_collision_layer_value(2, false)
+		return
+	if simulation_tier == SimulationTier.FULL:
+		set_collision_layer_value(2, true)
+		return
+	velocity = Vector3.ZERO
+	set_collision_layer_value(2, false)
+
+
+func set_mission_resolved(resolved: bool) -> void:
+	if not hostile:
+		return
+	mission_resolved = resolved
+	_attack_cooldown = 0.0
+	_respawn_time = 0.0
+	_reduced_simulation_time = 0.0
+	velocity = Vector3.ZERO
+	if resolved:
+		active = false
+		alerted = false
+		panic_time = 0.0
+		visible = false
+		set_collision_layer_value(2, false)
+		return
+	health = 100.0
+	active = true
+	alerted = false
+	panic_time = 0.0
+	waypoint_index = 0
+	position = _spawn_position
+	visible = true
+	set_simulation_tier(simulation_tier)
 
 
 func set_role_color(color: Color) -> void:
@@ -187,13 +252,15 @@ func _attack_player() -> void:
 
 
 func _respawn() -> void:
+	if mission_resolved:
+		return
 	health = 100.0
 	active = true
 	alerted = false
 	panic_time = 0.0
 	global_position = _spawn_position
 	visible = true
-	set_collision_layer_value(2, true)
+	set_simulation_tier(simulation_tier)
 
 
 func _flash_hit() -> void:

@@ -25,6 +25,11 @@ var _marker: Node3D
 var checkpoint_stage := 0
 var recovery_checkpoint_index := 0
 var checkpoint_position := Vector3(-43.0, 0.25, 24.0)
+var checkpoint_vehicle_yaw := 0.0
+var checkpoint_player_health := 100.0
+var checkpoint_player_velocity := Vector3.ZERO
+var checkpoint_wanted_state: Dictionary = {}
+var checkpoint_defeated_hostile_ids: Dictionary = {}
 var last_failure_reason := ""
 
 
@@ -48,10 +53,10 @@ func _physics_process(_delta: float) -> void:
 			if player.global_position.distance_to(CLUB_ENTRANCE) < 4.5:
 				_set_stage(1)
 		2:
-			if vehicle_provider.call() as ArcadeVehicle:
+			if _current_vehicle():
 				_set_stage(3)
 		3:
-			var current_vehicle := vehicle_provider.call() as ArcadeVehicle
+			var current_vehicle := _current_vehicle()
 			if current_vehicle and current_vehicle.global_position.distance_to(CHECKPOINTS[checkpoint_index]) < 5.5:
 				checkpoint_index += 1
 				if checkpoint_index >= CHECKPOINTS.size():
@@ -109,17 +114,19 @@ func current_target_position() -> Vector3:
 
 
 func serialize() -> Dictionary:
-	var defeated_ids: Array[String] = []
-	for hostile_id in defeated_hostile_ids:
-		defeated_ids.append(str(hostile_id))
 	return {
 		"stage": stage,
 		"checkpoint_index": checkpoint_index,
 		"hostile_defeats": hostile_defeats,
-		"defeated_hostile_ids": defeated_ids,
+		"defeated_hostile_ids": _hostile_ids_to_array(defeated_hostile_ids),
 		"recovery_checkpoint_stage": checkpoint_stage,
 		"recovery_checkpoint_index": recovery_checkpoint_index,
 		"recovery_checkpoint_position": [checkpoint_position.x, checkpoint_position.y, checkpoint_position.z],
+		"recovery_checkpoint_vehicle_yaw": checkpoint_vehicle_yaw,
+		"recovery_checkpoint_player_health": checkpoint_player_health,
+		"recovery_checkpoint_player_velocity": [checkpoint_player_velocity.x, checkpoint_player_velocity.y, checkpoint_player_velocity.z],
+		"recovery_checkpoint_wanted": checkpoint_wanted_state.duplicate(true),
+		"recovery_checkpoint_defeated_hostile_ids": _hostile_ids_to_array(checkpoint_defeated_hostile_ids),
 	}
 
 
@@ -127,12 +134,8 @@ func apply_save(data: Dictionary) -> void:
 	stage = clampi(int(data.get("stage", 0)), 0, 6)
 	checkpoint_index = clampi(int(data.get("checkpoint_index", 0)), 0, CHECKPOINTS.size() - 1)
 	hostile_defeats = maxi(int(data.get("hostile_defeats", 0)), 0)
-	defeated_hostile_ids.clear()
+	defeated_hostile_ids = _hostile_ids_from_save(data.get("defeated_hostile_ids", []) as Array)
 	var saved_ids: Array = data.get("defeated_hostile_ids", []) as Array
-	for saved_id in saved_ids:
-		var hostile_id := StringName(str(saved_id))
-		if not hostile_id.is_empty():
-			defeated_hostile_ids[hostile_id] = true
 	if saved_ids.is_empty() and hostile_defeats > 0:
 		_restore_legacy_defeated_hostiles()
 	hostile_defeats = max(hostile_defeats, defeated_hostile_ids.size())
@@ -142,7 +145,19 @@ func apply_save(data: Dictionary) -> void:
 	var has_saved_checkpoint := saved_checkpoint.size() == 3
 	if has_saved_checkpoint:
 		checkpoint_position = Vector3(float(saved_checkpoint[0]), float(saved_checkpoint[1]), float(saved_checkpoint[2]))
+	checkpoint_vehicle_yaw = float(data.get("recovery_checkpoint_vehicle_yaw", checkpoint_vehicle_yaw))
+	checkpoint_player_health = clampf(float(data.get("recovery_checkpoint_player_health", player.max_health)), 1.0, player.max_health)
+	checkpoint_player_velocity = _vector_from_save(data.get("recovery_checkpoint_player_velocity", []))
+	if not checkpoint_player_velocity.is_finite():
+		checkpoint_player_velocity = Vector3.ZERO
+	var saved_wanted: Variant = data.get("recovery_checkpoint_wanted", {})
+	checkpoint_wanted_state = (saved_wanted as Dictionary).duplicate(true) if saved_wanted is Dictionary else {}
+	var saved_checkpoint_ids: Variant = data.get("recovery_checkpoint_defeated_hostile_ids", [])
+	checkpoint_defeated_hostile_ids = _hostile_ids_from_save(saved_checkpoint_ids as Array) if saved_checkpoint_ids is Array else defeated_hostile_ids.duplicate()
+	if not data.has("recovery_checkpoint_defeated_hostile_ids"):
+		checkpoint_defeated_hostile_ids = defeated_hostile_ids.duplicate()
 	_set_stage(stage, false, not has_saved_checkpoint)
+	_reconcile_mission_hostiles()
 
 
 func _on_interacted(interaction_id: StringName) -> void:
@@ -175,18 +190,28 @@ func restart_from_checkpoint(reason: String) -> void:
 	last_failure_reason = reason
 	stage = checkpoint_stage
 	checkpoint_index = clampi(recovery_checkpoint_index, 0, CHECKPOINTS.size() - 1)
-	var current_vehicle := vehicle_provider.call() as ArcadeVehicle
+	defeated_hostile_ids = checkpoint_defeated_hostile_ids.duplicate()
+	hostile_defeats = defeated_hostile_ids.size()
+	var current_vehicle := _current_vehicle()
 	if current_vehicle and checkpoint_stage >= 3:
 		current_vehicle.global_position = checkpoint_position
+		current_vehicle.rotation.y = checkpoint_vehicle_yaw
 		current_vehicle.linear_velocity = Vector3.ZERO
 		current_vehicle.angular_velocity = Vector3.ZERO
 		current_vehicle.sleeping = false
+		player.global_position = checkpoint_position
+		player.rotation.y = checkpoint_vehicle_yaw
+		player.velocity = Vector3.ZERO
 	else:
 		player.global_position = checkpoint_position
-		player.velocity = Vector3.ZERO
-	if checkpoint_stage < 5:
+		player.velocity = checkpoint_player_velocity
+	player.health = clampf(checkpoint_player_health, 1.0, player.max_health)
+	if not checkpoint_wanted_state.is_empty():
+		wanted.apply_save(checkpoint_wanted_state)
+	elif checkpoint_stage < 5:
 		wanted.clear_heat()
 	_set_stage(stage, false)
+	_reconcile_mission_hostiles()
 	mission_failed.emit(reason)
 	notification_requested.emit("MISSION RESTARTED  //  %s" % reason)
 
@@ -200,6 +225,38 @@ func _restore_legacy_defeated_hostiles() -> void:
 			continue
 		defeated_hostile_ids[agent.mission_identity] = true
 		remaining -= 1
+
+
+func _hostile_ids_from_save(saved_ids: Array) -> Dictionary:
+	var restored: Dictionary = {}
+	for saved_id in saved_ids:
+		var hostile_id := StringName(str(saved_id))
+		if not hostile_id.is_empty():
+			restored[hostile_id] = true
+	return restored
+
+
+func _hostile_ids_to_array(ids: Dictionary) -> Array[String]:
+	var serialized: Array[String] = []
+	for hostile_id in ids:
+		serialized.append(str(hostile_id))
+	return serialized
+
+
+func _vector_from_save(value: Variant) -> Vector3:
+	if not value is Array or value.size() != 3:
+		return Vector3.INF
+	return Vector3(float(value[0]), float(value[1]), float(value[2]))
+
+
+func _reconcile_mission_hostiles() -> void:
+	if not is_instance_valid(pedestrians):
+		return
+	for agent in pedestrians.agents:
+		if not is_instance_valid(agent) or not agent.hostile or agent.is_in_group("police") or agent.mission_identity.is_empty():
+			continue
+		var resolved := defeated_hostile_ids.has(agent.mission_identity) or stage >= 5
+		agent.set_mission_resolved(resolved)
 
 
 func _set_stage(value: int, grant_rewards := true, capture_checkpoint := true) -> void:
@@ -229,11 +286,21 @@ func _set_stage(value: int, grant_rewards := true, capture_checkpoint := true) -
 func _capture_checkpoint() -> void:
 	checkpoint_stage = stage
 	recovery_checkpoint_index = checkpoint_index
-	var current_vehicle := vehicle_provider.call() as ArcadeVehicle
+	var current_vehicle := _current_vehicle()
 	if current_vehicle and stage >= 3:
 		checkpoint_position = current_vehicle.global_position
+		checkpoint_vehicle_yaw = current_vehicle.rotation.y
 	else:
 		checkpoint_position = player.global_position
+		checkpoint_vehicle_yaw = player.rotation.y
+	checkpoint_player_health = player.health
+	checkpoint_player_velocity = player.velocity
+	checkpoint_wanted_state = wanted.serialize() if is_instance_valid(wanted) else {}
+	checkpoint_defeated_hostile_ids = defeated_hostile_ids.duplicate()
+
+
+func _current_vehicle() -> ArcadeVehicle:
+	return vehicle_provider.call() as ArcadeVehicle if vehicle_provider.is_valid() else null
 
 
 func _build_marker() -> void:

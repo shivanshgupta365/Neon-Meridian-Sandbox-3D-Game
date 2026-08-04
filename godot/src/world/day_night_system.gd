@@ -1,6 +1,8 @@
 class_name DayNightSystem
 extends Node
 
+signal render_quality_changed(quality: RenderQuality)
+
 enum TimeMode {
 	AUTO,
 	DAY,
@@ -118,6 +120,7 @@ func cycle_render_quality() -> void:
 func set_render_quality(quality: RenderQuality) -> void:
 	render_quality = quality
 	_apply_render_quality()
+	render_quality_changed.emit(render_quality)
 
 
 func render_quality_name() -> String:

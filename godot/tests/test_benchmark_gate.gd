@@ -31,7 +31,7 @@ func _run() -> void:
 	var pedestrians := PedestrianSystem.new()
 	world.add_child(pedestrians)
 	pedestrians.setup(world, player)
-	_assert(pedestrians.agents.size() == 10, "Benchmark population contains ten agents")
+	_assert(pedestrians.agents.size() == 34, "Benchmark population contains thirty-two civilians and two hostiles")
 	_assert(pedestrians.hostile_count() == 2, "Benchmark population contains two hostiles")
 
 	var club := district.find_child("MirageClub", true, false)

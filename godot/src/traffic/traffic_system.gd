@@ -4,6 +4,7 @@ extends Node
 const ENTERABLE_VEHICLE_GROUP := &"enterable_vehicle"
 const SPAWN_OCCUPANCY_RADIUS := 6.0
 const RECOVERY_HEIGHT := 0.0
+const SPATIAL_CELL_SIZE := 16.0
 
 class TrafficTrip extends RefCounted:
 	var car: ArcadeVehicle
@@ -20,6 +21,16 @@ var player: RookController
 var pedestrians: PedestrianSystem
 var world_root: Node3D
 var _rng := RandomNumberGenerator.new()
+var _candidate_cache_frame := -1
+var _enterable_vehicle_candidates: Array[ArcadeVehicle] = []
+var _pedestrian_candidates: Array[PedestrianAgent] = []
+var _candidate_cache_refresh_count := 0
+var _vehicle_spatial_hash: Dictionary = {}
+var _pedestrian_spatial_hash: Dictionary = {}
+var _spatial_hash_rebuild_count := 0
+var low_simulation_budget := false
+var simulation_update_interval := 1
+var _simulation_tick := 0
 
 
 func setup(root_value: Node3D, player_value: RookController, pedestrian_value: PedestrianSystem = null) -> void:
@@ -27,20 +38,33 @@ func setup(root_value: Node3D, player_value: RookController, pedestrian_value: P
 	player = player_value
 	pedestrians = pedestrian_value
 	_rng.seed = 19870921
+	_invalidate_candidate_cache()
 	graph.clear()
 	_build_benchmark_graph()
 	_spawn_initial_traffic()
 
 
 func _physics_process(delta: float) -> void:
-	# Snapshot group membership once: obstacle checks run for every active trip.
-	var enterable_vehicles := get_enterable_vehicles()
+	_simulation_tick += 1
+	if simulation_update_interval > 1 and _simulation_tick % simulation_update_interval != 0:
+		return
+	# Snapshot dynamic obstacle sources once for all trips in this physics frame.
+	_refresh_candidate_cache(true)
+	var enterable_vehicles := _cached_enterable_vehicles()
+	var simulation_delta := delta * float(simulation_update_interval)
 	for index in range(trips.size() - 1, -1, -1):
 		var trip := trips[index]
 		if not is_instance_valid(trip.car) or not trip.car.traffic_controlled:
 			trips.remove_at(index)
 			continue
-		_update_trip(trip, delta, enterable_vehicles)
+		_update_trip(trip, simulation_delta, enterable_vehicles)
+
+
+func set_low_simulation_budget(enabled: bool) -> void:
+	low_simulation_budget = enabled
+	simulation_update_interval = 2 if enabled else 1
+	_simulation_tick = 0
+	_invalidate_candidate_cache()
 
 
 func get_vehicles() -> Array[ArcadeVehicle]:
@@ -63,8 +87,11 @@ func get_enterable_vehicles() -> Array[ArcadeVehicle]:
 
 
 func register_enterable_vehicle(car: ArcadeVehicle) -> void:
-	if is_instance_valid(car) and not car.is_in_group(ENTERABLE_VEHICLE_GROUP):
+	if not is_instance_valid(car):
+		return
+	if not car.is_in_group(ENTERABLE_VEHICLE_GROUP):
 		car.add_to_group(ENTERABLE_VEHICLE_GROUP)
+	_invalidate_candidate_cache()
 
 
 func release_vehicle(car: ArcadeVehicle) -> void:
@@ -129,14 +156,17 @@ func _obstacle_distance(trip: TrafficTrip, enterable_vehicles: Array[ArcadeVehic
 		var player_distance := to_player.length()
 		if player_distance < 10.0 and player_distance > 0.01 and to_player.normalized().dot(forward) > 0.72:
 			nearest = player_distance
-	if is_instance_valid(pedestrians):
-		for pedestrian in pedestrians.get_active_agents():
-			var to_pedestrian := pedestrian.global_position - car.global_position
-			to_pedestrian.y = 0.0
-			var pedestrian_distance := to_pedestrian.length()
-			if pedestrian_distance < 9.0 and pedestrian_distance > 0.01 and to_pedestrian.normalized().dot(forward) > 0.72:
-				nearest = minf(nearest, pedestrian_distance)
-	var vehicles := enterable_vehicles if not enterable_vehicles.is_empty() else get_enterable_vehicles()
+	for pedestrian in _nearby_pedestrian_candidates(car.global_position, 9.0):
+		if not is_instance_valid(pedestrian) or not pedestrian.active:
+			continue
+		var to_pedestrian := pedestrian.global_position - car.global_position
+		to_pedestrian.y = 0.0
+		var pedestrian_distance := to_pedestrian.length()
+		if pedestrian_distance < 9.0 and pedestrian_distance > 0.01 and to_pedestrian.normalized().dot(forward) > 0.72:
+			nearest = minf(nearest, pedestrian_distance)
+	var vehicles := _nearby_vehicle_candidates(car.global_position, 14.0)
+	if vehicles.is_empty() and not enterable_vehicles.is_empty():
+		vehicles = enterable_vehicles
 	for other_car in vehicles:
 		if other_car == car:
 			continue
@@ -149,24 +179,26 @@ func _obstacle_distance(trip: TrafficTrip, enterable_vehicles: Array[ArcadeVehic
 
 
 func _spawn_initial_traffic() -> void:
-	var starts: Array[StringName] = [&"ocean_n_spawn", &"meridian_s_spawn", &"east_spawn", &"west_spawn"]
-	var destinations: Array[StringName] = [&"meridian_n_exit", &"ocean_s_exit", &"east_exit", &"west_exit"]
-	var colors := [Color("f1c94f"), Color("20aeb4"), Color("f0ede4"), Color("416ad4")]
+	var starts: Array[StringName] = [&"ocean_n_spawn", &"meridian_s_spawn", &"east_spawn", &"west_spawn", &"airport_in_spawn", &"ocean_s_spawn", &"meridian_n_spawn", &"airport_terminal_spawn"]
+	var destinations: Array[StringName] = [&"airport_terminal_exit", &"ocean_s_exit", &"airport_out_exit", &"meridian_n_exit", &"west_exit", &"airport_out_exit", &"west_exit", &"ocean_n_exit"]
+	var specs: Array[StringName] = [&"taxi", &"sports_sedan", &"suv", &"van", &"delivery_van", &"sports_hatch", &"police", &"sedan"]
+	var colors := [Color("f1c94f"), Color("20aeb4"), Color("f0ede4"), Color("416ad4"), Color("e88047"), Color("d43173"), Color("264ea7"), Color("1d9b74")]
 	for index in range(starts.size()):
-		_spawn_trip(starts[index], destinations[index], colors[index], 10.0 + index * 0.7)
+		_spawn_trip(starts[index], destinations[index], specs[index], colors[index], 9.8 + index * 0.55)
 
 
-func _spawn_trip(start_id: StringName, destination_id: StringName, color: Color, cruise_speed: float) -> void:
+func _spawn_trip(start_id: StringName, destination_id: StringName, spec_id: StringName, color: Color, cruise_speed: float) -> void:
 	var path := graph.shortest_path(start_id, destination_id)
 	if path.size() < 2 or not is_instance_valid(world_root):
 		return
 	var spawn_position := graph.position_of(start_id)
 	if _spawn_position_occupied(spawn_position):
 		return
-	var car := ArcadeVehicle.new()
+	var car := VehicleFactory.spawn(spec_id, {
+		"vehicle_id": "traffic_%s_%s" % [spec_id, start_id],
+		"position": spawn_position + Vector3.UP * RECOVERY_HEIGHT,
+	})
 	car.name = "Traffic_%s" % start_id
-	car.vehicle_id = "traffic_%s" % start_id
-	car.position = spawn_position + Vector3.UP * RECOVERY_HEIGHT
 	world_root.add_child(car)
 	register_enterable_vehicle(car)
 	car.set_body_color(color)
@@ -241,7 +273,10 @@ func _hold_trip(trip: TrafficTrip) -> void:
 
 
 func _spawn_position_occupied(position: Vector3, ignored_car: ArcadeVehicle = null) -> bool:
-	for car in get_enterable_vehicles():
+	# Recovery and spawn selection are infrequent but safety-critical. Reindex here
+	# so a car moved earlier in the same frame cannot be treated as still distant.
+	_refresh_candidate_cache(true)
+	for car in _nearby_vehicle_candidates(position, SPAWN_OCCUPANCY_RADIUS):
 		if car == ignored_car:
 			continue
 		var offset := car.global_position - position
@@ -253,13 +288,108 @@ func _spawn_position_occupied(position: Vector3, ignored_car: ArcadeVehicle = nu
 		player_offset.y = 0.0
 		if player_offset.length() < SPAWN_OCCUPANCY_RADIUS:
 			return true
-	if is_instance_valid(pedestrians):
-		for pedestrian in pedestrians.get_active_agents():
-			var pedestrian_offset := pedestrian.global_position - position
-			pedestrian_offset.y = 0.0
-			if pedestrian_offset.length() < SPAWN_OCCUPANCY_RADIUS:
-				return true
+	for pedestrian in _nearby_pedestrian_candidates(position, SPAWN_OCCUPANCY_RADIUS):
+		if not is_instance_valid(pedestrian) or not pedestrian.active:
+			continue
+		var pedestrian_offset := pedestrian.global_position - position
+		pedestrian_offset.y = 0.0
+		if pedestrian_offset.length() < SPAWN_OCCUPANCY_RADIUS:
+			return true
 	return false
+
+
+func _refresh_candidate_cache(force := false) -> void:
+	if not force and _candidate_cache_is_current():
+		return
+	_enterable_vehicle_candidates = get_enterable_vehicles()
+	_pedestrian_candidates = pedestrians.get_active_agents() if is_instance_valid(pedestrians) else []
+	_rebuild_spatial_hash()
+	_candidate_cache_frame = Engine.get_physics_frames()
+	_candidate_cache_refresh_count += 1
+
+
+func _invalidate_candidate_cache() -> void:
+	_candidate_cache_frame = -1
+	_enterable_vehicle_candidates.clear()
+	_pedestrian_candidates.clear()
+	_vehicle_spatial_hash.clear()
+	_pedestrian_spatial_hash.clear()
+
+
+func _candidate_cache_is_current() -> bool:
+	return _candidate_cache_frame == Engine.get_physics_frames()
+
+
+func _cached_enterable_vehicles() -> Array[ArcadeVehicle]:
+	_refresh_candidate_cache()
+	return _enterable_vehicle_candidates
+
+
+func _cached_pedestrian_agents() -> Array[PedestrianAgent]:
+	_refresh_candidate_cache()
+	return _pedestrian_candidates
+
+
+func spatial_hash_bucket_count() -> int:
+	return _vehicle_spatial_hash.size() + _pedestrian_spatial_hash.size()
+
+
+func _rebuild_spatial_hash() -> void:
+	_vehicle_spatial_hash.clear()
+	_pedestrian_spatial_hash.clear()
+	for car in _enterable_vehicle_candidates:
+		if is_instance_valid(car):
+			_add_to_spatial_hash(_vehicle_spatial_hash, car)
+	for pedestrian in _pedestrian_candidates:
+		if is_instance_valid(pedestrian):
+			_add_to_spatial_hash(_pedestrian_spatial_hash, pedestrian)
+	_spatial_hash_rebuild_count += 1
+
+
+func _add_to_spatial_hash(table: Dictionary, candidate: Node3D) -> void:
+	var cell := _spatial_cell_for(candidate.global_position)
+	var bucket: Array = table.get(cell, []) as Array
+	bucket.append(candidate)
+	table[cell] = bucket
+
+
+func _spatial_cell_for(position: Vector3) -> Vector2i:
+	return Vector2i(floori(position.x / SPATIAL_CELL_SIZE), floori(position.z / SPATIAL_CELL_SIZE))
+
+
+func _nearby_vehicle_candidates(position: Vector3, radius: float) -> Array[ArcadeVehicle]:
+	_refresh_candidate_cache()
+	var result: Array[ArcadeVehicle] = []
+	for candidate in _nearby_spatial_candidates(_vehicle_spatial_hash, position, radius):
+		var car := candidate as ArcadeVehicle
+		if is_instance_valid(car):
+			result.append(car)
+	return result
+
+
+func _nearby_pedestrian_candidates(position: Vector3, radius: float) -> Array[PedestrianAgent]:
+	_refresh_candidate_cache()
+	var result: Array[PedestrianAgent] = []
+	for candidate in _nearby_spatial_candidates(_pedestrian_spatial_hash, position, radius):
+		var pedestrian := candidate as PedestrianAgent
+		if is_instance_valid(pedestrian):
+			result.append(pedestrian)
+	return result
+
+
+func _nearby_spatial_candidates(table: Dictionary, position: Vector3, radius: float) -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	var origin_cell := _spatial_cell_for(position)
+	var cell_radius := ceili(radius / SPATIAL_CELL_SIZE)
+	for z_offset in range(-cell_radius, cell_radius + 1):
+		for x_offset in range(-cell_radius, cell_radius + 1):
+			var cell := origin_cell + Vector2i(x_offset, z_offset)
+			var bucket: Array = table.get(cell, []) as Array
+			for candidate_value in bucket:
+				var candidate := candidate_value as Node3D
+				if is_instance_valid(candidate):
+					result.append(candidate)
+	return result
 
 
 func _path_yaw(path: PackedStringArray, index: int) -> float:
@@ -300,6 +430,30 @@ func _build_benchmark_graph() -> void:
 	graph.add_edge(&"east_3", &"meridian_s_2")
 	graph.add_edge(&"west_1", &"meridian_n_2")
 	graph.add_edge(&"west_1", &"meridian_s_2")
+
+	# Airport causeway: public road only. Runway and apron remain outside traffic lanes.
+	graph.add_node(&"airport_out_0", Vector3(112, 0, 11.2))
+	graph.add_node(&"airport_out_1", Vector3(182, 0, 11.2))
+	graph.add_node(&"airport_out_exit", Vector3(245, 0, 11.2), false, true)
+	graph.add_edge(&"east_exit", &"airport_out_0")
+	graph.add_edge(&"airport_out_0", &"airport_out_1")
+	graph.add_edge(&"airport_out_1", &"airport_out_exit")
+	graph.add_node(&"airport_in_spawn", Vector3(245, 0, 4.8), true, false)
+	graph.add_node(&"airport_in_1", Vector3(182, 0, 4.8))
+	graph.add_node(&"airport_in_2", Vector3(112, 0, 4.8))
+	graph.add_edge(&"airport_in_spawn", &"airport_in_1")
+	graph.add_edge(&"airport_in_1", &"airport_in_2")
+	graph.add_edge(&"airport_in_2", &"west_spawn")
+	graph.add_node(&"airport_terminal_in_0", Vector3(190, 0, 11.2))
+	graph.add_node(&"airport_terminal_in_1", Vector3(190, 0, 58.0))
+	graph.add_node(&"airport_terminal_exit", Vector3(190, 0, 66.0), false, true)
+	graph.add_edge(&"airport_out_1", &"airport_terminal_in_0")
+	graph.add_edge(&"airport_terminal_in_0", &"airport_terminal_in_1")
+	graph.add_edge(&"airport_terminal_in_1", &"airport_terminal_exit")
+	graph.add_node(&"airport_terminal_spawn", Vector3(182, 0, 66.0), true, false)
+	graph.add_node(&"airport_terminal_out_0", Vector3(182, 0, 4.8))
+	graph.add_edge(&"airport_terminal_spawn", &"airport_terminal_out_0")
+	graph.add_edge(&"airport_terminal_out_0", &"airport_in_1")
 
 
 func _add_corridor(prefix: StringName, points: Array[Vector3], boundary_nodes: bool) -> void:

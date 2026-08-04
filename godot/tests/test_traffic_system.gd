@@ -13,8 +13,29 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 	var traffic: TrafficSystem = game.traffic
-	_assert_true(traffic.trips.size() == 4, "Four benchmark traffic trips spawned")
-	_assert_true(traffic.graph.spawn_nodes.size() == 6 and traffic.graph.exit_nodes.size() == 6, "Lane graph has unique spawn and exit markers")
+	_assert_true(traffic.trips.size() == 8, "Eight mixed-class traffic trips spawned")
+	_assert_true(_unique_ids(traffic.graph.spawn_nodes) and _unique_ids(traffic.graph.exit_nodes), "Lane graph has unique spawn and exit markers")
+	traffic._invalidate_candidate_cache()
+	var cache_refreshes_before := traffic._candidate_cache_refresh_count
+	var cached_vehicles := traffic._cached_enterable_vehicles()
+	var cached_pedestrians := traffic._cached_pedestrian_agents()
+	_assert_true(cached_vehicles.size() >= traffic.trips.size(), "Traffic candidate cache includes active traffic vehicles")
+	_assert_true(cached_pedestrians.size() == traffic.pedestrians.get_active_agents().size(), "Traffic candidate cache includes active pedestrians")
+	_assert_true(traffic._candidate_cache_refresh_count == cache_refreshes_before + 1, "Traffic builds one shared candidate snapshot")
+	_assert_true(traffic.spatial_hash_bucket_count() > 0, "Traffic indexes cached candidates into local spatial buckets")
+	traffic._cached_enterable_vehicles()
+	traffic._cached_pedestrian_agents()
+	_assert_true(traffic._candidate_cache_refresh_count == cache_refreshes_before + 1, "Traffic reuses candidate snapshot within one physics frame")
+	var late_candidate := ArcadeVehicle.new()
+	game.add_child(late_candidate)
+	late_candidate.add_to_group(TrafficSystem.ENTERABLE_VEHICLE_GROUP)
+	_assert_true(not traffic._cached_enterable_vehicles().has(late_candidate), "Traffic cache stays stable until the next explicit refresh")
+	traffic._refresh_candidate_cache(true)
+	_assert_true(traffic._cached_enterable_vehicles().has(late_candidate), "Traffic cache refresh picks up newly registered vehicle candidates")
+	_assert_true(traffic._nearby_vehicle_candidates(late_candidate.global_position, 3.0).has(late_candidate), "Traffic queries nearby vehicle candidates through the spatial index")
+	late_candidate.remove_from_group(TrafficSystem.ENTERABLE_VEHICLE_GROUP)
+	late_candidate.queue_free()
+	traffic._invalidate_candidate_cache()
 
 	var starting_positions: Dictionary = {}
 	var minimum_heights: Dictionary = {}
@@ -44,7 +65,8 @@ func _run() -> void:
 		var start: Vector3 = starting_positions.get(car_id, trip.car.global_position) as Vector3
 		var moved := trip.car.global_position.distance_to(start)
 		_assert_true(moved > 2.0, "Traffic car advances along its trip moved=%.2f" % moved)
-		_assert_true(absf(trip.car.global_position.x) < 112.0 and absf(trip.car.global_position.z) < 112.0, "Traffic car remains inside road boundary")
+		_assert_true(_is_public_traffic_space(trip.car.global_position), "Traffic car remains on city or airport public roads")
+		_assert_true(absf(trip.car.global_position.x - 355.0) > 48.0, "Traffic never enters the runway")
 		_assert_true(absf(trip.car.global_position.y) < 0.15, "Traffic car remains planted on the road y=%.3f" % trip.car.global_position.y)
 		var vertical_range: float = maximum_heights[car_id] - minimum_heights[car_id]
 		_assert_true(vertical_range < 0.14, "Traffic suspension does not hop on level roads vertical_range=%.3f" % vertical_range)
@@ -154,6 +176,24 @@ func _path_has_no_repeated_nodes(path: PackedStringArray) -> bool:
 			return false
 		seen[id] = true
 	return true
+
+
+func _unique_ids(ids: PackedStringArray) -> bool:
+	var seen: Dictionary = {}
+	for id in ids:
+		if seen.has(id):
+			return false
+		seen[id] = true
+	return true
+
+
+func _is_public_traffic_space(position_value: Vector3) -> bool:
+	if absf(position_value.x) <= 112.0 and absf(position_value.z) <= 112.0:
+		return true
+	# Airport public approach and terminal access road only; runway/apron excluded.
+	if position_value.x >= 108.0 and position_value.x <= 250.0 and absf(position_value.z - 8.0) <= 12.0:
+		return true
+	return position_value.x >= 174.0 and position_value.x <= 198.0 and position_value.z >= 0.0 and position_value.z <= 72.0
 
 
 func _assert_true(condition: bool, message: String) -> void:

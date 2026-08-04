@@ -1,0 +1,24 @@
+{
+  "duration": 14,
+  "assertions": [
+    {
+      "kind": "appearsBy",
+      "selector": "#s03-title",
+      "bySec": 1.1
+    },
+    {
+      "kind": "staysInFrame",
+      "selector": "#s03-title"
+    },
+    {
+      "kind": "keepsMoving",
+      "withinSelector": ".scene",
+      "maxStaticSec": 2.8
+    },
+    {
+      "kind": "before",
+      "a": "#s03-title",
+      "b": "#s03-car"
+    }
+  ]
+}
